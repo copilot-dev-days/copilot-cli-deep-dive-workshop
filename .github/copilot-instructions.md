@@ -50,7 +50,7 @@ CONVENTIONS: TEXT
 - Refresh branches: when explicitly authorized to create a branch, use `refresh/cli-v#.#.#`, replacing `#.#.#` with the target CLI version
 - Docker container: named copilot-workshop with tryout/ mounted at /workspace
 - Version pinning: before validation, install the target CLI explicitly (`npm install -g @github/copilot@<version>`), export `COPILOT_AUTO_UPDATE=false` for every Copilot invocation, and confirm `copilot --version` matches VALIDATED_CLI_VERSION at the start and end of the run; if it changes mid-run, re-validate on one version
-- Sandbox testing: the workshop Docker container cannot run `/sandbox` or `--sandbox`; report sandbox steps as `skipped-sandbox` unless validated on a host where a non-root user can create unprivileged user namespaces and `bwrap` (plus network-namespace tools) is installed, or on macOS/Windows
+- Sandbox testing: the workshop Docker container cannot run `/sandbox` or `--sandbox`; report sandbox steps as `skipped-sandbox` unless validated on a host where a non-root user can create unprivileged user namespaces and `bwrap` (plus network-namespace tools) is installed, or on macOS/Windows. With approval, validate on the host as a non-root user with the pinned CLI and an isolated `COPILOT_HOME`; without `slirp4netns`, set `sandbox.userPolicy.network.allowOutbound` and `allowLocalNetwork` to false; restore any relaxed sysctl immediately afterwards
 - Sandbox safety: never use `docker run --privileged`, unconfined seccomp/AppArmor, or change host sysctl/AppArmor settings (e.g. `kernel.apparmor_restrict_unprivileged_userns`) to test the sandbox without explicit user approval; remove any probe containers and temporary directories afterwards
 >>
 

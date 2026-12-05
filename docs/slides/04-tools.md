@@ -229,7 +229,9 @@ A **third layer** on top of tool and path permissions
 
 ```
 /sandbox            # status / policy dialog
-/sandbox enable
+/sandbox enable           # saves for new sessions
+/sandbox enable session   # this session only
+/sandbox policy
 /sandbox disable
 ```
 
@@ -246,7 +248,7 @@ Shell commands run inside an OS-level sandbox — restricted **filesystem**, **n
 - Exported environment credentials can still be inherited; strip sensitive values with `--secret-env-vars`
 - Local stdio MCP/LSP processes can be sandboxed; remote MCP connections follow host rules when MCP sandboxing is on
 
-> Linux needs `bwrap` plus unprivileged user namespaces for a non-root user (Ubuntu AppArmor can block them). The workshop Docker container cannot run the sandbox. Check with `/sandbox enable session`; see `copilot help sandbox`.
+> Linux needs `bwrap` plus unprivileged user namespaces for a non-root user (Ubuntu AppArmor can block them); the default network-enabled policy also needs `slirp4netns`. The workshop Docker container cannot run the sandbox. `/sandbox enable session` checks only for `bwrap`; see `copilot help sandbox`.
 
 ---
 

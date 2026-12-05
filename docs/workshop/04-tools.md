@@ -110,9 +110,11 @@ Command sandboxing is a third layer alongside tool/path permissions. Enabled she
 Sandboxing is available to all users and disabled by default. Enable it with `/sandbox enable`; experimental mode is not a prerequisite.
 
 ```text
-/sandbox            # Show status; in interactive mode, opens the policy dialog
-/sandbox enable     # Turn command sandboxing on
-/sandbox disable    # Turn command sandboxing off
+/sandbox                 # Show status; in interactive mode, opens the policy dialog
+/sandbox enable          # Turn command sandboxing on and save it for new sessions
+/sandbox enable session  # Turn it on for this session only; refuses if the host is unsupported
+/sandbox policy          # Inspect the effective policy, including network and credential sources
+/sandbox disable         # Turn command sandboxing off
 ```
 
 You can also start a session with sandboxing already on by passing `--sandbox` at launch, instead of enabling it from inside the session:
@@ -137,6 +139,7 @@ Sandbox settings live under the `sandbox` key in `~/.copilot/settings.json` and 
 | `sandbox.allowBypass` | Allow a per-command escape hatch out of the sandbox |
 | `sandbox.auth.git` / `sandbox.auth.gh` | Mask credentials with sentinels; a local proxy substitutes real credentials in HTTPS headers only for approved hosts |
 | `sandbox.sandboxMcpServers` / `sandbox.sandboxLspServers` | Sandbox local (stdio) MCP and LSP servers; when MCP sandboxing is on, remote MCP connections must also follow allowed host rules |
+| `sandbox.sandboxExtensions` | Run extension processes inside the sandbox |
 | `sandbox.userPolicy.filesystem.readwritePaths` / `readonlyPaths` / `deniedPaths` | Extra paths to grant or deny |
 | `sandbox.userPolicy.network.allowOutbound` / `allowLocalNetwork` | Control outbound connections and host-loopback access; private-network behavior differs by platform (see help) |
 | `sandbox.userPolicy.seatbelt.keychainAccess` | Allow system keychain access from inside the sandbox (macOS) |
@@ -156,7 +159,7 @@ Sandbox settings live under the `sandbox` key in `~/.copilot/settings.json` and 
 Run `copilot help sandbox` for the full reference.
 
 > [!NOTE]
-> On Linux, the sandbox needs `bwrap` and unprivileged user namespaces for a non-root user. Policies that allow network access also need `slirp4netns`, `unshare`/`nsenter` (util-linux), iproute2, `iptables`/`ip6tables`, and `/dev/net/tun`. On Ubuntu, AppArmor can block unprivileged user namespaces (`kernel.apparmor_restrict_unprivileged_userns`). The workshop Docker container cannot run the sandbox, so try these steps on a supported Linux, macOS, or Windows host. Run `/sandbox enable session` to check host support, and `copilot help sandbox` for the full prerequisite list.
+> On Linux, the sandbox needs `bwrap` and unprivileged user namespaces for a non-root user. The default policy allows network access, so it also needs `slirp4netns`, `unshare`/`nsenter` (util-linux), iproute2, `iptables`/`ip6tables`, and `/dev/net/tun`; without them every sandboxed command fails with an error listing the requirements, unless the policy turns off outbound and local network access. On Ubuntu, AppArmor can block unprivileged user namespaces (`kernel.apparmor_restrict_unprivileged_userns`). `/sandbox enable session` checks only for `bwrap`, so run a command to confirm the rest. The workshop Docker container cannot run the sandbox, so try these steps on a supported Linux, macOS, or Windows host. Run `copilot help sandbox` for the full prerequisite list.
 
 ## Hands-On Exercises
 
@@ -664,7 +667,7 @@ copilot -p "Fix all linting errors" --allow-all-tools --no-ask-user
 | `/reset-allowed-tools` | Reset session tool/exact-path approvals, disable allow-all, and clear saved approvals for this location |
 | `/add-dir <path>` | Add file access and trust that root's skills/agents; does not save startup `trustedFolders` (relative paths supported) |
 | `/list-dirs` | View accessible directories |
-| `/sandbox [enable\|disable]` | Show or change command sandboxing, subject to managed bypass policy |
+| `/sandbox [enable [session]\|disable\|policy]` | Show, inspect, or change command sandboxing, subject to managed bypass policy |
 
 ## Summary
 
