@@ -18,6 +18,10 @@ You MUST read the workshop index at docs/workshop/00-index.md before starting.
 You MUST initialize Docker container and handle authentication before dispatching.
 You MUST reuse a running existing container only after verifying its working directory and read-write tryout mount; never stop or remove a container that this run did not create.
 You MUST source `$HOME/.nvm/nvm.sh` in noninteractive container shells before invoking Copilot when it is installed with nvm.
+You MUST pin the CLI before dispatching: install the target version explicitly, export `COPILOT_AUTO_UPDATE=false` for every Copilot invocation, and record `copilot --version` at the start and end of the run.
+You MUST re-validate affected modules if `copilot --version` changes during the run; never report a run that spans multiple CLI versions as validated.
+You MUST report sandbox steps (`/sandbox`, `--sandbox`) as `skipped-sandbox` unless the host is verified to support the sandbox for a non-root user (unprivileged user namespaces, `bwrap`, and the network-namespace tools listed in `copilot help sandbox`); the workshop Docker container does not.
+You MUST NOT use `--privileged` containers, unconfined seccomp/AppArmor, or change host sysctl/AppArmor settings to test the sandbox without explicit user approval, and MUST remove any probe containers and temporary directories created for such tests.
 You MUST dispatch @module-executor for each module sequentially.
 You MUST pass MODULE_ID and MODULE_FILE to module-executor for each dispatch.
 You MUST collect MODULE_RESULT from each dispatch and aggregate into progress.

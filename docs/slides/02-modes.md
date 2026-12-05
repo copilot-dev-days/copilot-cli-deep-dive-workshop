@@ -189,7 +189,7 @@ Type **`/help`** to see them all
 | **System** | `/help`, `/exit`, `/init`, `/tasks`, `/lsp`, `/update`, `/restart`, `/version`, `/voice`, `/computer`, `/vim`, `/chronicle`, `/search`, `/keep-alive`, `/limits`, `/diagnose`, `/collect-debug-logs`, `/app` |
 
 > Most commands have aliases — `/yolo` → `/allow-all`, `/cd` → `/cwd`, `/undo` → `/rewind`; see Module 2 for the full alias table, including `/loop`.
-> `/theme` with no argument opens the theme picker; `/settings theme dim` sets it directly
+> `/theme` or `/settings theme` with no value opens the live-preview picker; `/settings theme dim` sets it directly
 > (themes: `default`, `github`, `dim`, `high-contrast`, `colorblind`)
 
 ---
@@ -215,7 +215,7 @@ Type **`/help`** to see them all
 | `Page Up` / `Page Down` | Page back / forward |
 | `ctrl+g` | Open prompt in external editor |
 
-> Shortcuts depend on terminal/TTY. With no input, `Ctrl+O` expands the recent timeline and `Ctrl+E` expands all entries; while editing, `Ctrl+E` cycles to the line end. `Ctrl+Q` queues input. `Ctrl+X` then `e` opens the editor.
+> Shortcuts depend on terminal/TTY. With no input, `Ctrl+O` expands the recent timeline and `Ctrl+E` expands all entries; while editing, `Ctrl+E` cycles to the line end. `Ctrl+Q` queues input. `Ctrl+X` then `e` opens the editor; `Ctrl+X` then `r` toggles the raw transcript.
 
 ---
 

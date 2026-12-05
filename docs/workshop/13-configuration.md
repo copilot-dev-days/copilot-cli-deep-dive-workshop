@@ -97,6 +97,7 @@ The main example contains user settings. Reference subsections distinguish user,
 | `defaultMode` | string | `"interactive"` | Agent mode new interactive sessions start in: `"interactive"`, `"plan"`, or `"autopilot"`; `--mode`, `--autopilot`, and `--plan` still win when passed |
 | `defaultPermissionMode` | string | `"manual"` unless an eligible organization targets Assisted | Permission mode new interactive sessions start in: `"manual"`, `"assisted"`, or `"allow-all"`; pairs with `defaultMode: "autopilot"` to skip the autopilot permission confirmation entirely |
 | `theme` | string | `"github"` | Color theme: `"default"`, `"github"`, `"dim"`, `"high-contrast"`, or `"colorblind"` |
+| `transparentBackground` | bool | `false` | Use the terminal background instead of the theme background (`github` theme on truecolor terminals); also toggled from `/theme` |
 | `mouse` | bool | `true` | Mouse support |
 | `banner` | string | `"once"` | Startup banner: `"always"`, `"never"`, or `"once"` |
 | `bannerStyle` | string | `"mona"` | Which artwork the startup banner uses: `"mona"` (two-Mona pixel-art hi-five) or `"classic"` (COPILOT wordmark with the goggled mascot); ignored when `banner` resolves to `"never"` |

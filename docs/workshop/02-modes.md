@@ -164,7 +164,7 @@ In addition to slash commands, Copilot CLI supports keyboard shortcuts:
 > - If **Shift+Enter** sends the prompt, use `/terminal-setup` on supported terminals, or use `Alt+Enter` or `Ctrl+J` for a newline
 > - **Ctrl+Z** suspend/resume works on Unix platforms only
 > - External editing uses `$COPILOT_EDITOR`, `$VISUAL`, or `$EDITOR`; shortcut handling depends on terminal/TTY configuration. Prefer `/help` and displayed UI bindings when a shortcut differs.
-> - `Ctrl+Q` queues current input while work runs; `Ctrl+X` then `h` hides the sidebar.
+> - `Ctrl+Q` queues current input while work runs; `Ctrl+X` then `h` hides the sidebar; `Ctrl+X` then `r` switches between the focused timeline and the raw chronological transcript.
 > - Use `--screen-reader` to enable screen reader optimizations for accessible output
 
 #### Branch Indicator
@@ -192,7 +192,7 @@ Some commands are covered in depth in later modules (`/mcp` in Module 5, `/skill
 | `/init` | Initialize Copilot instructions and agentic features for a repository |
 | `/tasks` | View and manage background tasks (subagents, shell sessions) |
 | `/rename <name>` | Rename the current session for easy identification; omit name to auto-generate from conversation history |
-| `/settings theme <value>` | Set the color theme (`default`, `github`, `dim`, `high-contrast`, `colorblind`); `/theme` with no argument opens the theme picker |
+| `/settings theme <value>` | Set the color theme (`default`, `github`, `dim`, `high-contrast`, `colorblind`); `/theme` or `/settings theme` with no value opens the live-preview theme picker. `/settings` and `/config` open the same settings dashboard |
 | `/statusline` | Configure which items appear in the status line (for example `quota` and `ai-used`) |
 | `/terminal-setup` | Configure terminal for multiline input support (shift+enter) |
 | `/lsp` | Manage language server configuration — view and configure Language Server Protocol servers |
@@ -786,7 +786,7 @@ You can choose the appropriate mode for any task.
 - ✅ `/permissions` switches between `manual`, `assisted`, and `allow-all` permission modes
 - ✅ `/fork` branches the current session into a new one
 - ✅ `/refine` rewrites a rough prompt into a clear one for review
-- ✅ `/settings theme <value>` sets the color theme; `/theme` opens the theme picker
+- ✅ `/settings theme <value>` sets the color theme; `/theme` or `/settings theme` opens the theme picker
 - ✅ `/limits` manages opt-in AI credit limits — a soft cap, minimum 30 credits
 - ✅ Most commands have aliases, such as `/yolo` for `/allow-all` and `/cd` for `/cwd`
 - ✅ `/remote on` enables remote control when incoming connections are configured; `/remote` shows status

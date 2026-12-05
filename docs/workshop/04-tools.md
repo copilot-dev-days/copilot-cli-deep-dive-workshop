@@ -156,7 +156,7 @@ Sandbox settings live under the `sandbox` key in `~/.copilot/settings.json` and 
 Run `copilot help sandbox` for the full reference.
 
 > [!NOTE]
-> On Linux, the sandbox needs user namespaces. The workshop Docker container setup does not enable them, so try sandboxing on a host that supports it.
+> On Linux, the sandbox needs `bwrap` and unprivileged user namespaces for a non-root user. Policies that allow network access also need `slirp4netns`, `unshare`/`nsenter` (util-linux), iproute2, `iptables`/`ip6tables`, and `/dev/net/tun`. On Ubuntu, AppArmor can block unprivileged user namespaces (`kernel.apparmor_restrict_unprivileged_userns`). The workshop Docker container cannot run the sandbox, so try these steps on a supported Linux, macOS, or Windows host. Run `/sandbox enable session` to check host support, and `copilot help sandbox` for the full prerequisite list.
 
 ## Hands-On Exercises
 

@@ -75,7 +75,8 @@ copilot skill add https://example.com/my-skill/SKILL.md
 copilot skill list
 copilot skill list --json
 
-# Remove a personal or project skill by name, or unregister a custom directory
+# Remove a personal or project skill shown by `skill list` (.github/skills, .agents/skills,
+# .claude/skills), or unregister a custom directory
 copilot skill remove my-skill
 copilot skill remove ~/my-custom-skills
 
