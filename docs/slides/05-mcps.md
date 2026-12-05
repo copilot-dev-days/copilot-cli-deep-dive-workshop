@@ -2,8 +2,8 @@
 marp: true
 theme: default
 paginate: true
-backgroundColor: #ffffff
-color: #242424
+backgroundColor: '#ffffff'
+color: '#242424'
 style: |
  section {
  font-family: 'Segoe UI', system-ui, sans-serif;
@@ -80,7 +80,7 @@ Errors appear in session output and server details for startup, connection,
 configuration, and tool-call failures.
 
 ```text
-/mcp show <name>     # status, errors, tools
+/mcp get <name>      # status, errors, tools
 /mcp reload          # restart after config changes
 /mcp auth <name>     # repeat remote authentication
 ```
@@ -142,7 +142,7 @@ allow-list: sanitize the launching environment to isolate local server processes
 
 ## Built-in GitHub MCP
 
-**Already built in** — no setup needed
+**Already built in** — no setup needed; the default read-only tools include issue/PR listing
 
 ```
 > What are the open issues in this repository?
@@ -155,7 +155,7 @@ Copilot uses GitHub MCP tools automatically
 - Timeline entries summarize each MCP tool name and parameters
 - MCP sampling requests (server-requested LLM inference) require user approval
 
-> Both `/mcp` and `copilot mcp list` include builtin sources: `github-mcp-server`.
+> Both `/mcp` and `copilot mcp list` include builtin sources such as `github-mcp-server` when signed in.
 
 ---
 
@@ -166,9 +166,9 @@ Copilot uses GitHub MCP tools automatically
 | Exa | `https://mcp.exa.ai/mcp` (remote) | Web search, page fetch; discover optional tools |
 | Memory | `server-memory` | Persist across sessions with a stable graph file |
 | Filesystem | `server-filesystem` | Structured file access |
-| PostgreSQL | **Removal candidate:** `server-postgres` | Not supported; no fixture |
-| Slack | **Removal candidate:** `@modelcontextprotocol/server-slack` | Not supported |
-| Brave Search | **Removal candidate:** `@anthropic/mcp-server-brave-search` | Nonexistent; use Exa exercise |
+| PostgreSQL | `server-postgres` | Not supported; no fixture |
+| Slack | `@modelcontextprotocol/server-slack` | Not supported |
+| Brave Search | `@anthropic/mcp-server-brave-search` | Nonexistent; use Exa exercise |
 
 Full list: [github.com/modelcontextprotocol/servers](https://github.com/modelcontextprotocol/servers)
 
@@ -213,10 +213,10 @@ The interactive view also takes subcommands:
 | Command | Action |
 |---------|--------|
 | `/mcp list` | List attached servers and status |
-| `/mcp show <name>` | Server details and available tools |
+| `/mcp get <name>` | Server details and available tools |
 | `/mcp add` / `/mcp edit <name>` | Interactive add/edit wizard |
-| `/mcp enable` / `/mcp disable <name>` | Toggle a server (persists) |
-| `/mcp delete <name>` | Delete a server |
+| `/mcp enable <name>` / `/mcp disable <name>` | Toggle a server (persists) |
+| `/mcp remove <name>` | Remove a server (`rm`, `delete` aliases) |
 | `/mcp reload` | Reload config and restart servers |
 | `/mcp auth <name>` | Authenticate with a remote server |
 | `/mcp search [query]` | Search the MCP registry |
@@ -232,14 +232,15 @@ the model; distinguish MCP-client resource reads from Copilot tool calls.
 ## GitHub MCP Server Controls
 
 ```bash
-# Explicit tools and toolsets replace the default subset
+# Explicit tools replace the default subset
 copilot --add-github-mcp-tool "issue_write"
+# Toolsets add to the default subset
 copilot --add-github-mcp-toolset "repos"
 
 # Enable ALL GitHub MCP tools
 copilot --enable-all-github-mcp-tools
 
-# Disable built-in servers
+# Disable all built-in servers (incl. github-mcp-server)
 copilot --disable-builtin-mcps
 copilot --disable-mcp-server "my-server"
 
@@ -247,9 +248,10 @@ copilot --disable-mcp-server "my-server"
 copilot --enable-mcp-server "my-server"
 ```
 
-Permission rules use `github-mcp-server`, not `github`. Inspect actual tools for notifications/issues.
-For issue/PR listing, add `--add-github-mcp-toolset issues` and
-`--add-github-mcp-toolset pull_requests`; default repository reads are not listing tools.
+Permission rules use `github-mcp-server`, not `github`. Notifications need an extra toolset.
+The default subset is read-only and already lists issues/PRs; the `issues` and
+`pull_requests` toolsets add write tools such as `issue_write` and `merge_pull_request`.
+Shell `copilot mcp list`/`get` show configuration; in-session `/mcp list` shows connection status.
 Without preapproval, `-p` can deny tool calls even with a successful process exit.
 Low-risk tools may prompt or be preapproved; destructive calls require approval or are blocked.
 `mcp enable/disable` persists; launch overrides do not.

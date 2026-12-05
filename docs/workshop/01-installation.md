@@ -6,6 +6,7 @@
 - Current Node.js LTS and npm (for npm method)
 - macOS, Linux, or Windows
 - Terminal access
+- The script and nvm examples use Bash and `curl` on macOS or Linux. Windows users can use WinGet or WSL.
 
 ## Learning Objectives
 
@@ -34,7 +35,7 @@ Copilot CLI supports multiple installation methods:
 
 | Method | Command | Best For |
 | --- | --- | --- |
-| **Script** | `curl -fsSL https://gh.io/copilot-install \| bash` | Quick setup |
+| **Script** | Download, review, then run as in Exercise 1a | Quick setup |
 | npm | `npm install -g @github/copilot` | Node.js developers |
 | Homebrew | `brew install --cask copilot-cli` | macOS and Linux users |
 | WinGet | `winget install GitHub.Copilot` | Windows users |
@@ -61,7 +62,7 @@ copilot version
 
 Inside an interactive session, use `/version` to display version information and check for updates.
 
-`copilot update` follows the stable channel. To choose a channel explicitly:
+`copilot update` follows the stable channel unless the `autoUpdatesChannel` setting or a prerelease build selects prerelease. To choose a channel explicitly:
 
 ```bash
 copilot update stable
@@ -94,21 +95,20 @@ copilot completion fish > ~/.config/fish/completions/copilot.fish
 
 **Steps:**
 
-1. Run the installation script:
+1. Download the official installation script and review it. Stop if the download fails:
 
  ```bash
- curl -fsSL https://gh.io/copilot-install | bash
+ INSTALL_SCRIPT=$(mktemp) &&
+ curl -fsSL https://gh.io/copilot-install -o "$INSTALL_SCRIPT"
  ```
 
-2. Follow any prompts to add to your PATH.
-
-3. Restart your terminal or source your profile:
+2. Run the reviewed script and follow its PATH instructions:
 
  ```bash
- source ~/.bashrc # or ~/.zshrc
+ bash "$INSTALL_SCRIPT" && rm -- "$INSTALL_SCRIPT"
  ```
 
-4. Verify:
+3. Restart your terminal or load the PATH changes, then verify:
 
  ```bash
  copilot --version
@@ -136,13 +136,9 @@ Run 'copilot update' to check for updates.
  npm --version # Use the npm bundled with Node.js LTS
  ```
 
-2. If Node.js needs updating, use nvm:
+2. If you need Node.js LTS, install it using your preferred method. For example, with nvm already installed:
 
  ```bash
- # Install or update nvm
- curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/HEAD/install.sh | bash
-
- # Install and use Node.js LTS
  nvm install --lts
  nvm use --lts
  ```
@@ -153,7 +149,7 @@ Run 'copilot update' to check for updates.
  npm install -g @github/copilot
  ```
 
-4. Verify installation:
+4. Verify the installation:
 
  ```bash
  copilot --version
@@ -251,11 +247,11 @@ Run 'copilot update' to check for updates.
 5. Return to your terminal. You should see the Copilot prompt:
 
  ```
- >
+ ❯
  ```
 
 **Expected Outcome:**
-Interactive session starts with `>` prompt ready for input.
+Interactive session starts with `❯` prompt ready for input.
 
 ### Exercise 3: Verify Setup with First Prompt
 
@@ -283,7 +279,7 @@ Interactive session starts with `>` prompt ready for input.
 
  An unset setting prints nothing and exits with status `1`; this is not an authentication failure.
 
-5. Type `/exit` or press `Ctrl+C` to exit.
+5. Type `/exit` or press `Ctrl+C` twice to exit.
 
 **Expected Outcome:**
 Copilot correctly identifies your working directory and shows available commands.

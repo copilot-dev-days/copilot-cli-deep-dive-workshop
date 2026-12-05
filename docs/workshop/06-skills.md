@@ -50,6 +50,7 @@ Level 3: Resources → Copilot accesses supporting files (as needed)
 > - `customize-cloud-agent` — configuring the Copilot cloud agent environment, including `copilot-setup-steps.yml`, preinstalled tools and dependencies, runners, and settings
 > - `discover-resources` — finding a public MCP server or public skill you could add for an unavailable external capability, such as database access, accessible PDF reports, cloud costs, or architecture diagrams
 > - `github-pr-media` — uploading an image or video to GitHub's user attachments API and embedding it in a pull request description or comment
+> - `pr-stack` — managing GitHub pull request stacks: creating, splitting, extending, restacking, rebasing, or merging dependent PRs using Git branches/worktrees and native GitHub Stack linking
 >
 > Built-in skills are listed alongside project and personal skills in the `/skills` view and in `copilot skill list`, which groups skills by source. `discover-resources` is reserved for the runtime discovery search and is not offered as a user-selectable skill, so it does not appear in that listing. Built-in skills cannot be deleted with `copilot skill remove`, but they can be turned off with `copilot skill disable <name>` from the shell or from the `/skills` view inside a session, and a project or personal skill with the same name overrides the built-in.
 
@@ -85,9 +86,12 @@ copilot skill enable my-skill
 
 Skills provided by a plugin or by the built-in set cannot be removed this way — disable them instead.
 
-Skills are discovered from project directories (`.github/skills/`, `.agents/skills/`, `.claude/skills/`), personal directories (`~/.copilot/skills/`, `~/.agents/skills/`), installed plugins, and custom directories added with `copilot skill add <directory>`.
+Skills are discovered from project directories (`.github/skills/`, `.agents/skills/`, `.claude/skills/`), personal directories (`~/.copilot/skills/`, `~/.agents/skills/`), installed plugins, and custom directories added with `copilot skill add <directory>`. When `COPILOT_HOME` is set, personal Copilot skills live in `$COPILOT_HOME/skills/` and `~/.agents/skills/` is not searched.
 
 ## Hands-On Exercises
+
+> [!TIP]
+> To get back to your shell between steps, use `/exit`. If other sidebar sessions keep the CLI open, press `Ctrl+D` at an empty prompt.
 
 Paths such as `~/any-project` mean an existing project of your choice. Substitute its actual path before running an example.
 
@@ -324,13 +328,13 @@ Verify that Copilot actually reads the relevant file in `examples/`; loading onl
 **Goal:** Create skills that work across all your projects.
 
 > [!NOTE]
-> In Exercises 1-2 we created skills under `.github/skills/` — those are **project skills**, scoped to a single repository and shared with your team via Git. In this exercise we use `~/.copilot/skills/` — these are **personal skills**, stored in your home directory and available in every project you open with Copilot CLI. You can also use `~/.agents/skills/` as a personal skill discovery directory (shared with the VS Code extension). Use project skills for repo-specific tasks; use personal skills for workflows you want everywhere.
+> In Exercises 1-2 we created skills under `.github/skills/` — those are **project skills**, scoped to a single repository and shared with your team via Git. In this exercise we use `~/.copilot/skills/` — these are **personal skills**, stored in your home directory and available in every project you open with Copilot CLI. Setting `COPILOT_HOME` relocates that directory. You can also use `~/.agents/skills/` as a personal skill discovery directory (shared with the VS Code extension) unless `COPILOT_HOME` is set. Use project skills for repo-specific tasks; use personal skills for workflows you want everywhere.
 
 **Steps:**
 
 1. Create personal skills directory:
  ```bash
- mkdir -p ~/.copilot/skills/git-workflow
+ mkdir -p "${COPILOT_HOME:-$HOME/.copilot}/skills/git-workflow"
  ```
 
 2. Create a Git workflow skill at `~/.copilot/skills/git-workflow/SKILL.md`:
@@ -392,7 +396,7 @@ Verify that Copilot actually reads the relevant file in `examples/`; loading onl
 3. Create a code review skill at `~/.copilot/skills/code-review/SKILL.md`:
 
  ```bash
- mkdir -p ~/.copilot/skills/code-review
+ mkdir -p "${COPILOT_HOME:-$HOME/.copilot}/skills/code-review"
  ```
 
  ~~~markdown
@@ -462,6 +466,9 @@ Personal skills are available in all projects.
  ```bash
  # View available skills
  curl -s https://api.github.com/repos/anthropics/skills/contents/skills | jq '.[].name'
+
+ # If you hit the unauthenticated API rate limit, use your gh login instead
+ gh api repos/anthropics/skills/contents/skills --jq '.[].name'
  ```
 
 3. Review the license and scripts, then copy the **complete** `mcp-builder` directory into the current project. A URL install materializes only `SKILL.md` and omits its required sibling resources:
@@ -679,7 +686,7 @@ disable-model-invocation: false # Optional: prevent the model from auto-selectin
 ---
 ```
 
-Only `name` and `description` are required. The shipped built-in skills use `user-invocable: false` so they are selected by the model rather than typed as a slash command.
+Only `name` and `description` are required. If `name` is omitted, the CLI falls back to the folder name, but always set it explicitly so the skill works across clients. The shipped built-in skills use `user-invocable: false` so they are selected by the model rather than typed as a slash command.
 
 `allowed-tools` grants permission rather than limiting the agent to those tools. Omit shell preapproval unless you have reviewed and trust the skill and all referenced scripts. Client-specific frontmatter support can differ across agents.
 
@@ -691,7 +698,7 @@ Only `name` and `description` are required. The shipped built-in skills use `use
 | `.agents/skills/` | Project | Higher |
 | `.claude/skills/` | Project | Higher |
 | `~/.copilot/skills/` | Personal | Lower |
-| `~/.agents/skills/` | Personal (shared with VS Code) | Lower |
+| `~/.agents/skills/` | Personal (shared with VS Code); not searched when `COPILOT_HOME` is set | Lower |
 | Installed plugins | Plugin | Depends on plugin scope |
 | Custom directory added with `copilot skill add <directory>` | Custom | Depends on directory |
 
@@ -705,7 +712,7 @@ Only `name` and `description` are required. The shipped built-in skills use `use
 - ✅ Copilot can auto-select skills based on your request; verify loading and use `/skill-name` when needed
 - ✅ `copilot skill add` installs skills from files, URLs, or directories
 - ✅ `copilot skill list --json` provides machine-readable skill inventory
-- ✅ Built-in skills `customize-cloud-agent`, `discover-resources`, and `github-pr-media` ship with the CLI and need no configuration
+- ✅ Built-in skills `customize-cloud-agent`, `discover-resources`, `github-pr-media`, and `pr-stack` ship with the CLI and need no configuration
 - ✅ Frontmatter supports `user-invocable`, `aliases`, `allowed-tools`, and `disable-model-invocation` beyond `name`/`description`
 
 ## Next Steps

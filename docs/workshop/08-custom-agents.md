@@ -52,11 +52,11 @@ skills: # Optional: eagerly load named skills
 
 You can create agent files manually, or use the **`/agent`** slash command in interactive mode:
 
-1. Enter `/agent` and select **Create new agent**.
+1. Enter `/agent` and press **`n`** (new agent) in the **Custom Agents** picker.
 2. Choose a location:
- - **Project** (`.github/agents/` or `.claude/agents/`)
- - **User** (`~/.copilot/agents/`)
-3. Choose whether to have Copilot generate the agent profile or create it yourself.
+ - **Project** (`.github/agents/`)
+ - **User** (`~/.copilot/agents/`, or `$COPILOT_HOME/agents/` when set)
+3. Choose **Create with Copilot** or **Create manually**.
 4. Configure tool access (default is all tools).
 5. Inspect `/agent`; if the file is not visible, restart and check again.
 
@@ -112,7 +112,7 @@ Copilot CLI includes specialized built-in agents:
 | **Task** | Run development commands (tests, builds, linters, formatters) with smart output handling | Selected automatically |
 | **General-purpose** | Same capabilities as the main agent, in a separate context window | Selected automatically |
 | **Code-review** | High signal-to-noise review of staged, unstaged, or branch diffs | Selected automatically, or `/review` |
-| **Rubber-duck** | Constructive critique of plans, designs, implementations, and tests, on a complementary model | Use `/rubber-duck`; do not assume automatic activation |
+| **Rubber-duck** | Constructive critique of plans, designs, implementations, and tests, on a complementary model | `/rubber-duck` when enabled for your account and a complementary model is available; otherwise the CLI reports `Unknown command` |
 | **Security-review** | Security-focused review of staged, unstaged, and branch diffs across 11 vulnerability categories | `/security-review` |
 | **Research** | Deep research across code, repositories, and web sources | `/research` |
 | **REM** | Background memory consolidation that updates the dynamic context board | Background only |
@@ -444,7 +444,7 @@ Agent creates well-structured documentation.
  - Covers 11 vulnerability categories
  - Minimizes false positives
 
-> **Note:** Use `/tasks` to observe actual delegation. Request Research, Security-review, and Rubber-duck through their slash commands; do not infer universal activation from help listings.
+> **Note:** Use `/tasks` to observe actual delegation. Request Research, Security-review, and Rubber-duck through their slash commands; `/rubber-duck` is available only when enabled for your account.
 
 > Fleet can also start at launch: `copilot --fleet -i "Add tests for independent service modules"`. Permissions still apply; parallel work consumes usage and needs bounded scope.
 
@@ -563,7 +563,7 @@ Agent performs read/search analysis. Confirm the effective tool inventory contai
  ~/.copilot/agents/AGENT-NAME.agent.md
  ```
 
- User-level agents are available across repositories and take priority over repository agents with the same **file-derived ID**.
+ User-level agents use `$COPILOT_HOME/agents/` instead when `COPILOT_HOME` is set. User-level agents are available across repositories and take priority over repository agents with the same **file-derived ID**.
 
 2. Create a user-level agent:
  ```bash
@@ -597,7 +597,7 @@ Agent performs read/search analysis. Confirm the effective tool inventory contai
  - Plugin agents
  - Remote organization/enterprise agents
 
-> **Note:** Enterprise and organization-level agents are configured by admins in a `.github-private` repository. See the [GitHub Docs](https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-for-organization/prepare-for-custom-agents) for details.
+> **Note:** Organization-level agents are configured by admins in the `/agents` directory of the organization's `.github` or `.github-private` repository. See the [GitHub Docs](https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-for-organization/prepare-for-custom-agents) for details on organization setup.
 
 > The `customAgents.defaultLocalOnly` setting allows you to default to only local custom agents, skipping remote org/enterprise agents. Set it in `~/.copilot/settings.json`:
 > ```json
@@ -677,9 +677,9 @@ You understand how to deploy user-level agents and the priority hierarchy.
  Use the project-lead agent to implement a user preferences feature end-to-end
  ```
 
- Or programmatically:
+ Or programmatically (prompt mode cannot ask for approval, so pre-approve file edits and the test runner):
  ```bash
- copilot --agent project-lead --prompt "Implement a user preferences feature end-to-end"
+ copilot --agent project-lead --prompt "Implement a user preferences feature end-to-end" --allow-tool='write' --allow-tool='shell(python3:*)'
  ```
 
 3. Observe how the coordinator delegates to specialists.

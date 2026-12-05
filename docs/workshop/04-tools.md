@@ -61,9 +61,11 @@ Requests follow the effective permission rules. Manual mode auto-approves reads;
 
 ### Approval Levels
 
-1. **One-time** - Approve this specific invocation only
-2. **Session-wide** - Approve the displayed permission rule for the session (for shell requests, inspect the command identifier/family; approving `cat` does not approve unrelated commands)
-3. **Deny** - Reject and provide alternative guidance
+1. **Yes** - Approve this specific invocation only
+2. **Yes, and don't ask again … in this repo** - Save the displayed permission rule for this repository in `~/.copilot/permissions-config.json` until you run `/reset-allowed-tools` (for shell requests, the rule covers that command only; approving `cat` does not approve unrelated commands)
+3. **No** - Reject and tell Copilot what to do differently
+
+Commands that Copilot recognizes as read-only (for example `ls` or `du`) run without asking.
 
 > `/rewind` opens a restore picker: choose conversation-only or conversation-plus-files. Inspect the selection before confirming; subsequent user edits are protected.
 
@@ -95,7 +97,7 @@ Deny rules always take precedence over allow rules.
 
 Running `/permissions` with no argument opens the interactive mode picker.
 
-You can request the same judge at launch with `--assisted-approval`. It takes precedence over `--allow-all-tools` when it engages and also reads `COPILOT_ASSISTED_APPROVAL`. No experimental opt-in is required. The judge is probabilistic and **not a security boundary**:
+You can request the same judge for a non-interactive run with `--assisted-approval`. It takes precedence over `--allow-all-tools` when it engages. `COPILOT_ASSISTED_APPROVAL` is supported only in non-interactive prompt mode; an interactive session refuses to start while it is set. No experimental opt-in is required. The judge is probabilistic and **not a security boundary**:
 
 ```bash
 copilot --assisted-approval -p "Tidy up the build scripts"
@@ -134,13 +136,13 @@ Sandbox settings live under the `sandbox` key in `~/.copilot/settings.json` and 
 | `sandbox.allowDevToolAccess` | Auto-grant the dev-tool caches and config that builds need |
 | `sandbox.allowBypass` | Allow a per-command escape hatch out of the sandbox |
 | `sandbox.auth.git` / `sandbox.auth.gh` | Mask credentials with sentinels; a local proxy substitutes real credentials in HTTPS headers only for approved hosts |
-| `sandbox.sandboxMcpServers` / `sandbox.sandboxLspServers` | Also sandbox local (stdio) MCP and LSP servers |
+| `sandbox.sandboxMcpServers` / `sandbox.sandboxLspServers` | Sandbox local (stdio) MCP and LSP servers; when MCP sandboxing is on, remote MCP connections must also follow allowed host rules |
 | `sandbox.userPolicy.filesystem.readwritePaths` / `readonlyPaths` / `deniedPaths` | Extra paths to grant or deny |
 | `sandbox.userPolicy.network.allowOutbound` / `allowLocalNetwork` | Control outbound connections and host-loopback access; private-network behavior differs by platform (see help) |
 | `sandbox.userPolicy.seatbelt.keychainAccess` | Allow system keychain access from inside the sandbox (macOS) |
 
 > [!NOTE]
-> Remote (HTTP/SSE) MCP servers are not local sandbox processes. Credential masking covers supported token variables and HTTPS-header substitution for approved destinations, not arbitrary secrets or credentials in request bodies. Use `--secret-env-vars` for additional variables and minimize credentials available to the process.
+> Remote (HTTP/SSE) MCP servers are not local sandbox processes; their connections are subject to sandbox host rules when MCP sandboxing is enabled. Credential masking covers supported token variables and HTTPS-header substitution for approved destinations, not arbitrary secrets or credentials in request bodies. Use `--secret-env-vars` for additional variables and minimize credentials available to the process.
 >
 > Managed policy supplies a startup floor. With `allowBypass: false`, disabling/bypass is forbidden; when policy permits bypass, disabling can apply to the current session without changing that floor. Unsandboxed bypass commands can see real host credentials and host access.
 
@@ -152,6 +154,9 @@ Sandbox settings live under the `sandbox` key in `~/.copilot/settings.json` and 
 | Local MCP/LSP and command hooks | Check sandbox settings/grants; policy hooks run on the host |
 
 Run `copilot help sandbox` for the full reference.
+
+> [!NOTE]
+> On Linux, the sandbox needs user namespaces. The workshop Docker container setup does not enable them, so try sandboxing on a host that supports it.
 
 ## Hands-On Exercises
 
@@ -172,49 +177,54 @@ Run `copilot help sandbox` for the full reference.
  copilot
  ```
 
-3. Request a file operation:
+3. Switch to manual mode so file writes ask for approval:
+ ```
+ /permissions manual
+ ```
+
+4. Request a file operation:
  ```
  Create a file called test.txt with "Hello World"
  ```
 
-4. Use `/permissions manual` and inspect any approval prompt (existing approvals/policy may change what you see). It shows:
+5. Inspect the approval prompt. It shows:
  - File-write tool, such as `apply_patch` (may be displayed as **Edit**; matched by the `write` permission kind)
  - File path: `test.txt`
  - Content preview
  - Three approval options
 
-5. Select **Yes** (one-time approval).
+6. Select **Yes** (one-time approval).
 
-6. Now request another file:
+7. Now request another file:
  ```
  Create another file called test2.txt
  ```
 
-7. If the write request is not already allowed, you're prompted again (one-time approval did not persist).
+8. You're prompted again (one-time approval did not persist).
 
-8. This time select **Yes, and approve write for the rest of the session**.
+9. This time select **Yes, and don't ask again for file operations when in this repo**. This saves a `write` approval for this repository in `~/.copilot/permissions-config.json`.
 
-9. Request a third file:
+10. Request a third file:
  ```
  Create test3.txt
  ```
 
-10. A request matching the session approval can run without another prompt.
+11. The request matches the saved approval and runs without another prompt.
 
-11. Reset session tool and exact-path approvals, turn off allow-all, and clear saved approvals for this location:
+12. Reset session tool and exact-path approvals, turn off allow-all, and clear saved approvals for this location (including the one from step 9):
  ```
  /reset-allowed-tools
  ```
 
-12. Now request another file operation:
+13. Now request another file operation:
  ```
  Create test4.txt
  ```
 
-13. Inspect the effective permissions again; unapproved writes may prompt, while reads remain auto-approved in manual mode.
+14. You're prompted again for the write, while reads remain auto-approved in manual mode.
 
 **Expected Outcome:**
-You understand the difference between one-time and session-wide approval, and can reset session approvals when needed.
+You understand the difference between one-time and saved per-repository approval, and can reset approvals when needed.
 
 ### Exercise 2: Shell Command Approval
 
@@ -227,32 +237,29 @@ You understand the difference between one-time and session-wide approval, and ca
  List all files in the current directory
  ```
 
-2. If Copilot requests `shell(ls)`, approve for session.
- > Note: In some managed environments, `ls` may already be allowed and run without a prompt.
+2. Copilot recognizes `ls` as read-only, so it runs without a prompt.
 
 3. Now try:
  ```
  Show me the disk usage of this directory
  ```
 
-4. If prompted, Copilot requests `shell(du)`. This is a different command.
+4. `du` is also read-only and runs without a prompt.
 
-5. Approve `du` for session as well (if prompted).
-
-6. Request something more dangerous:
+5. Request something more dangerous:
  ```
  Delete the test.txt file
  ```
 
-7. Copilot requests `shell(rm)` (or blocks it by policy). **Select No** and explain:
+6. Copilot requests `shell(rm)` (or blocks it by policy). **Select No** and explain:
  ```
  I don't want to delete files right now. Just show me what would be deleted.
  ```
 
-8. Copilot adjusts its approach without executing `rm` (or reports that `rm` is blocked).
+7. Copilot adjusts its approach without executing `rm` (or reports that `rm` is blocked).
 
 **Expected Outcome:**
-Low-risk shell commands may already be pre-approved in some environments, while dangerous commands are still handled separately (prompted or blocked) by command name.
+Read-only shell commands run without prompting, while dangerous commands are still handled separately (prompted or blocked) by command name.
 
 ### Exercise 3: Using --allow-tool Flag
 
@@ -260,7 +267,7 @@ Low-risk shell commands may already be pre-approved in some environments, while 
 
 **Steps:**
 
-1. Exit the interactive session.
+1. Exit the interactive session (`/exit`).
 
 2. Run with specific tool allowance:
  ```bash
@@ -285,7 +292,7 @@ Low-risk shell commands may already be pre-approved in some environments, while 
  ```
 
 **Expected Outcome:**
-Matching requests are pre-approved. The model may choose a different tool (for example, `glob` instead of `ls`), and other requests can still require approval. Verify the tool trace and resulting files, not just the CLI exit code.
+Matching requests are pre-approved. The model may choose a different tool (for example, `glob` instead of `ls`), and other requests can still require approval. Check the resulting files, not just the exit code: in `-p` mode, a write without a matching allow rule (for example, omitting `--allow-tool 'write'`) is denied, yet the CLI still exits `0` and creates no file.
 
 > A freshly initialized repository has no commits: `git log` reports that fact and can exit nonzero. This is not a permission denial; do not create a commit just to make this exercise pass.
 
@@ -412,11 +419,11 @@ You understand YOLO mode's power and risks.
  ```
 
 2. When prompted about trusting the folder:
- - **Yes, proceed** — Trust for this session only
- - **Yes, and remember** — Permanently add to `trustedFolders`
- - **No, exit** — Don't trust
+ - **Yes** — Trust for this session only
+ - **Yes, and remember this folder for future sessions** — Permanently add to `trustedFolders`
+ - **No (Esc)** — Don't trust
 
-3. Select **Yes, proceed** for now.
+3. Select **Yes** for now.
 
 4. In a side terminal, check whether the folder was remembered. Read **only** the `trustedFolders` key:
  ```bash
@@ -427,7 +434,7 @@ You understand YOLO mode's power and risks.
  > [!WARNING]
  > Never print, `cat`, or share the whole of `~/.copilot/config.json`. It is managed automatically by the CLI and stores your live Copilot authentication token alongside `trustedFolders`. Read only the specific key you need, as above — especially while screen-sharing. Your own settings belong in `~/.copilot/settings.json`, which you can edit with `/settings`.
 
-5. To permanently skip the prompt for specific directories, choose **Yes, and remember**. The managed state then contains entries shaped like this (illustrative only; do not overwrite `config.json`):
+5. To permanently skip the prompt for specific directories, choose **Yes, and remember this folder for future sessions**. The managed state then contains entries shaped like this (illustrative only; do not overwrite `config.json`):
  ```json
  {
  "trustedFolders": [
@@ -506,7 +513,6 @@ You distinguish saved startup trust from session access grants and recognize tha
  cat > review-changes.sh << 'EOF'
  #!/bin/bash
 
- # Removal candidate (inactive): git diff | copilot -p "Review this supplied git diff and provide feedback"
  # Include the diff from the user's shell; agent shell tools are not exposed
  copilot --sync-session=off -p "Review this supplied git diff and provide feedback: $(git diff)" \
  --available-tools 'view,glob,grep' \
@@ -612,9 +618,9 @@ copilot --secret-env-vars=MY_API_KEY,DATABASE_PASSWORD
 
 This is defense in depth, not leak prevention. Secrets that reach tool results through another route can still reach the model and session history. Do not print credentials, raw settings, or unfiltered MCP JSON.
 
-### Autonomous Mode (No User Questions)
+### Disabling the Question Form
 
-Disable the `ask_user` tool so the agent works autonomously without asking questions. Useful for CI/CD pipelines where no human is available to respond:
+Disable the `ask_user` question-form tool. The agent can still ask questions in its replies. This option is useful in CI/CD pipelines where no human can respond to a form:
 
 ```bash
 copilot -p "Fix all linting errors" --allow-all-tools --no-ask-user
@@ -645,7 +651,7 @@ copilot -p "Fix all linting errors" --allow-all-tools --no-ask-user
 | `--available-tools` | Allowlist specific tools |
 | `--excluded-tools` | Denylist specific tools |
 | `--secret-env-vars` | Redact env var values from output |
-| `--no-ask-user` | Disable agent questions (fully autonomous) |
+| `--no-ask-user` | Disable the `ask_user` question form; replies can still contain questions |
 | `--assisted-approval` | Probabilistic approval judge, not a security boundary; explicit disable/policy can block it |
 | `--sandbox` | Start the session with command sandboxing already on |
 
@@ -665,9 +671,9 @@ copilot -p "Fix all linting errors" --allow-all-tools --no-ask-user
 - ✅ Manual mode auto-approves reads; prompting depends on effective permissions and policy
 - ✅ Built-in tool surfaces vary; file writes can route through `apply_patch` (displayed as **Edit**), while reads/searches include `view`, `glob`, and `grep`
 - ✅ Permission rules match kinds — `shell`, `write`, `<mcp-server-name>`, and `url` — not tool names
-- ✅ One-time vs session-wide approval gives granular control
+- ✅ One-time vs saved per-repository approval gives granular control; recognized read-only commands run without asking
 - ✅ `/permissions` switches modes; assisted approval is probabilistic, not a security boundary
-- ✅ `--assisted-approval` requests the same safety judge at launch (env: `COPILOT_ASSISTED_APPROVAL`)
+- ✅ `--assisted-approval` requests the safety judge for non-interactive runs; `COPILOT_ASSISTED_APPROVAL` is prompt-mode only
 - ✅ `/reset-allowed-tools` also clears exact-path and saved location approvals and disables allow-all
 - ✅ `--allow-tool` and `--deny-tool` enable automation
 - ✅ Deny rules take precedence over allow rules
@@ -676,7 +682,7 @@ copilot -p "Fix all linting errors" --allow-all-tools --no-ask-user
 - ✅ URL permissions (`--allow-url`, `--deny-url`) control recognized URL requests; use command sandboxing for OS-level network containment
 - ✅ `url` pattern enables tool-level URL matching
 - ✅ `--secret-env-vars` reduces exposure; it cannot guarantee secrets never reach tool results/history
-- ✅ `--no-ask-user` enables fully autonomous operation
+- ✅ `--no-ask-user` disables the question form, not questions in replies
 - ✅ Path permission dialog offers one-time approval
 - ✅ `/add-dir` accepts relative paths like `./src` and `../sibling`
 - ✅ Command sandboxing adds an OS-level restriction layer on top of tool and path permissions; start it with `--sandbox` or `/sandbox enable`

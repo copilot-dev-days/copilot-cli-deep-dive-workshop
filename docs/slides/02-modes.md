@@ -2,8 +2,8 @@
 marp: true
 theme: default
 paginate: true
-backgroundColor: #ffffff
-color: #242424
+backgroundColor: '#ffffff'
+color: '#242424'
 style: |
  section {
  font-family: 'Segoe UI', system-ui, sans-serif;
@@ -115,7 +115,7 @@ copilot -p "explain these errors: $(cat error.log)"
 
 Perfect for: automation, CI/CD, scripting
 
-> Piped input is ignored with `-p`; quoted command substitution includes the content in the prompt.
+> Piped input is ignored with `-p` (except with `--decision`); quoted command substitution includes the content in the prompt.
 
 > Shell approval matches the **first-level subcommand** — `shell(git status)` allows exactly that, and `shell(git)` alone does not cover git subcommands
 > Use `shell(git:*)` for the whole family — the wildcard matches the command stem, so it covers `git push` but not `gitea`
@@ -142,6 +142,8 @@ the response text alone, with no session statistics around it.
 ## Delegate Mode
 
 **Hand off to a cloud agent** — it creates a branch and PR
+
+Requires a repository pushed to GitHub.
 
 ```
 /delegate implement user authentication based on the spec
@@ -184,9 +186,9 @@ Type **`/help`** to see them all
 | **Sharing** | `/share`, `/share html`, `/feedback`, `/copy` |
 | **Account** | `/login`, `/logout`, `/user` |
 | **IDE** | `/ide` |
-| **System** | `/help`, `/changelog`, `/exit`, `/init`, `/tasks`, `/lsp`, `/update`, `/restart`, `/version`, `/voice`, `/computer`, `/vim`, `/chronicle`, `/search`, `/keep-alive`, `/limits`, `/diagnose`, `/collect-debug-logs`, `/app` |
+| **System** | `/help`, `/exit`, `/init`, `/tasks`, `/lsp`, `/update`, `/restart`, `/version`, `/voice`, `/computer`, `/vim`, `/chronicle`, `/search`, `/keep-alive`, `/limits`, `/diagnose`, `/collect-debug-logs`, `/app` |
 
-> Most commands have aliases — `/yolo` → `/allow-all`, `/cd` → `/cwd`, `/undo` → `/rewind`
+> Most commands have aliases — `/yolo` → `/allow-all`, `/cd` → `/cwd`, `/undo` → `/rewind`; see Module 2 for the full alias table, including `/loop`.
 > `/theme` with no argument opens the theme picker; `/settings theme dim` sets it directly
 > (themes: `default`, `github`, `dim`, `high-contrast`, `colorblind`)
 
@@ -200,18 +202,20 @@ Type **`/help`** to see them all
 | `#` | Reference GitHub issues, PRs, discussions |
 | `!` / `$` | Direct shell command / interactive shell handoff |
 | `Shift+Tab` | Cycle between chat → plan → autopilot mode |
-| `Esc` | Cancel current operation |
+| `Esc` | Preview double-Esc action; reject a permission prompt |
 | `Double-Esc` | Context-dependent interrupt/recall; use `/rewind` restore picker |
+| `Ctrl+J` / `Alt+Enter` | Insert newline; use `/terminal-setup` if Shift+Enter sends |
 | `ctrl+t` | Toggle reasoning display |
 | `ctrl+x → /` | Quick slash command |
 | `ctrl+c` | Cancel / clear input / exit |
 | `ctrl+d` | Shutdown on empty prompt |
 | `ctrl+y` | Terminal-dependent; use plan UI's edit action |
+| `Alt+D` | Delete word forward |
 | `ctrl+f` | Timeline search |
 | `Page Up` / `Page Down` | Page back / forward |
 | `ctrl+g` | Open prompt in external editor |
 
-> Shortcuts depend on terminal/TTY. `Ctrl+O` expands recent timeline, `Ctrl+E` all; `Ctrl+Q` queues input. `Ctrl+X` then `e` opens the editor.
+> Shortcuts depend on terminal/TTY. With no input, `Ctrl+O` expands the recent timeline and `Ctrl+E` expands all entries; while editing, `Ctrl+E` cycles to the line end. `Ctrl+Q` queues input. `Ctrl+X` then `e` opens the editor.
 
 ---
 
@@ -222,7 +226,7 @@ Type **`/help`** to see them all
 - `/share html` writes a self-contained interactive export
 - `/keep-alive on|off|busy` prevents sleep; `/memory on|off` controls recall
 - `/pr` manages the current branch pull request
-- `/rewind` picks an earlier turn: conversation only or also Copilot's files, protecting later user edits
+- `/rewind` picks an earlier turn: conversation only or also Copilot's files (when file tracking is on); later user edits are skipped
 - `/clear` is not transcript/log/memory erasure
 
 Common aliases: `/yolo` → `/allow-all` · `/btw` → `/ask` · `/reset` → `/clear` · `/continue` → `/resume` · `/undo` → `/rewind` · `/export` → `/share` · `/caffeinate` → `/keep-alive`
@@ -237,7 +241,7 @@ No need to wait for the current agent turn:
 |---------|-----|
 | `/ask` | Quick answer, excluded from conversation history |
 | `/env` | Loaded instructions, MCPs, skills, agents, hooks, plugins, LSPs, extensions |
-| `/remote` | Start or manage remote control |
+| `/remote` | Show remote-control status; `/remote on` enables it |
 | `/diff`, `/agent`, `/feedback`, `/ide` | Inspect or control work in progress |
 
 `/refine` rewrites rough input for review before you send it.
@@ -260,14 +264,17 @@ copilot --fleet -i "Add tests for independent modules"
 copilot --trust-folder -p "Summarize this project"
 ```
 
+`--trust-folder` trusts the current folder for that prompt-mode run only; it saves nothing and grants no tool approvals.
+
 Also: `--plan`, `--autopilot`, `--experimental`, `--connect[=id]`, `--acp`,
 `--max-autopilot-continues`, `--enable-reasoning-summaries`
 
 `/init` bootstraps repository instructions; `/terminal-setup` configures multiline input.
 
+One-shot `--decision boolean|choice` requires `-p` and the `DECISIONS_API` opt-in in `COPILOT_CLI_ENABLED_FEATURE_FLAGS`; `choice` requires two to ten `--choice` values. Refusals exit nonzero.
+
 Substitute an existing directory for `./service`; it is not a supplied fixture.
 For piped-input examples, use your own existing `error.log`.
-The `/changelog` inventory entry is a retained scope-removal candidate, not an exercise.
 
 ---
 
@@ -322,9 +329,10 @@ Run prompts later or repeatedly:
 
 - `/after` — one-shot schedule
 - `/every` — recurring schedule
-- Scheduled work appears in `/tasks`
+- Schedules fire only while their session is running
+- Enter `/every` or `/after` without arguments to list schedules; select one and press `x` to delete it
 
-> `copilot help commands` does not list `/after` or `/every` even though they work — treat in-session `/help` as the authoritative list
+> `copilot help commands` and in-session `/help` document both scheduling commands.
 
 ---
 
@@ -335,10 +343,10 @@ When an unapproved request prompts, inspect its rule:
 | Option | Effect |
 |--------|--------|
 | **Yes** | Allow once |
-| **Yes, for session** | Allow all similar for session |
+| **Yes, and don't ask again … in this repo** | Saved for this repository; later sessions reuse it until `/reset-allowed-tools` |
 | **No** | Deny and redirect |
 
-> ⚠️ Be careful with session-wide approval for `rm`, `git push`, `sudo`
+> ⚠️ Be careful saving repository approvals for `rm`, `git push`, `sudo`
 > Manual reads may not prompt. Shell approvals match identifiers/families; approving `cat` does not approve `wc`. Formatters can write.
 
 ---
@@ -368,7 +376,7 @@ copilot --max-ai-credits 30
 /limits unset all
 ```
 
-> The AI credit limit is a **soft cap** — usage is known only after a response returns
+> The AI credit limit is a **soft cap** — usage is known only after a response returns. Subagents share the limit, compaction counts, and `/clear` resets used credits.
 
 ---
 
@@ -379,10 +387,10 @@ Open **Module 2** in `docs/workshop/02-modes.md`
 **Start from Exercise 1** and work through as many as you can
 
 - **Exercise 1** — Slash commands
-- **Exercise 2** — Plan → Review → Diff
+- **Exercise 2** — Plan → Review → Diff (the **Plan Ready for Review** dialog)
 - **Exercise 3** — Repo init & sessions
 - **Exercise 4–5** — Interactive basics & conditional approval prompts
-- **Exercise 6–7** — Programmatic mode & chaining
-- **Exercise 8–9** — Delegate & comparing modes
+- **Exercise 6–7** — Programmatic mode & chaining (`-p` edits need `--allow-tool 'write'`; without it the edit is denied but the exit code is still `0`)
+- **Exercise 8–9** — Delegate (needs a GitHub-hosted repo) & comparing modes
 
 ⏱️ You have **~16 minutes**

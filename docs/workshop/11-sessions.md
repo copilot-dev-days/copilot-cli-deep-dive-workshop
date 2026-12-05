@@ -53,6 +53,9 @@ Optional recovery/interoperability: `copilot sessions import FILE --dry-run` val
 
 ## Hands-On Exercises
 
+> [!TIP]
+> If `/exit` closes only the current session because another session is still live in the sidebar, press `Ctrl+D` at an empty prompt to quit the CLI.
+
 Cross-project examples assume existing directories: replace `~/another-project` and `~/project/frontend` / `~/project/backend` with your own reviewed project paths.
 
 For local-only exercises, append `--sync-session=off` to each `copilot` invocation. Use disposable project directories and review permissions before approving tools. Gist/link sharing and live remote control are optional external actions, not required for local session practice.
@@ -127,7 +130,7 @@ Recent session context is restored when you explicitly continue or resume the se
    /session info
    ```
 
-3. Note the session ID displayed.
+3. Note the session ID displayed (or use `/session id` to show and copy it), then press Enter to dismiss the details view.
 
 4. Close this session (the CLI exits if this was its last open session):
    ```
@@ -139,7 +142,7 @@ Recent session context is restored when you explicitly continue or resume the se
    copilot --resume
    ```
 
-   With no value, `--resume` opens the session picker — choose the session you noted in step 3. To jump straight back into the most recent session without the picker, use `copilot --continue` instead. You can also pass the value directly, for example `copilot --resume=<session-id>`.
+   With no value, `--resume` opens the session picker when there are multiple sessions — when you are signed in, remote sessions in your GitHub account count too. Choose the session you noted in step 3. If there is only one local session, it resumes directly. To jump straight back into the most recent session without the picker, use `copilot --continue` instead. You can also pass the value directly, for example `copilot --resume=<session-id>`.
 
 6. Verify you're in the same context:
    ```
@@ -169,7 +172,7 @@ The `--resume` flag restores a previous session you select, and `--continue` rea
    ```
    /session
    ```
-   This opens the session picker. Use `/session info` for the current session's ID, creation/modification times, duration, directory, storage paths, and usage. Press Enter to dismiss the details view before entering another command.
+   This opens the session picker. Dismiss it with `Esc`, then use `/session info` for the current session's ID, creation/modification times, duration, directory, storage paths, and usage. Press Enter to dismiss the details view before entering another command.
 
 4. **Check usage statistics:**
    ```
@@ -366,7 +369,7 @@ You can run multiple focused sessions simultaneously.
    /share
    ```
 
-   `/share` exports the session you are currently in to a markdown file, an HTML file, a GitHub gist, or a shareable GitHub link.
+   `/share` exports the session you are currently in to a markdown file, an HTML file, a GitHub gist, or a shareable GitHub link. With `/share html`, press `Ctrl+X O` to open the printed `file://` URL.
 
 3. Export a non-interactive run to a markdown file. The flag shares the session created by this same command once it finishes:
    ```bash
@@ -403,7 +406,7 @@ You can export an in-progress interactive session with `/share`, and capture a n
 | `/fork [name]` (alias `/branch`) | Fork conversation context into a new session; ordinary forks still use the same project files | `/fork auth-experiment` |
 | `/exit` | Close current session; foreground another if one remains, otherwise quit. `/exit print` exits the CLI and offers transcript printing | `/exit print` |
 | `/share` | Export the session you are currently in (markdown, HTML, gist, or shareable link) | `/share` |
-| `/share html` | Export session as self-contained interactive HTML file; shows `file://` URL and `Ctrl+X O` to open | `/share html` |
+| `/share html` | Export session as self-contained interactive HTML file; prints a `file://` URL that `Ctrl+X O` opens | `/share html` |
 | `/model` | Switch AI model | `/model` |
 | `/rewind` (alias `/undo`) | Pick an earlier turn; restore conversation only or, when file rewind was enabled at session start, also Copilot's changed files, protecting files you later edited | `/rewind` |
 
@@ -415,27 +418,30 @@ You can export an in-progress interactive session with `/share`, and capture a n
 | --- | --- |
 | `/session` | Open the session picker |
 | `/session <id>` | Switch to a session by ID |
+| `/session id` | Show the current session ID and copy it to the clipboard |
 | `/session info` | Show details about the current session |
 | `/session checkpoints [n]` | List checkpoints for the current session |
 | `/session files` | List files in the session workspace; this is not a complete list of project-file edits |
 | `/session plan` | Show the current session's plan |
 | `/session rename [name]` | Rename the current session, or auto-generate a name |
-| `/session cleanup` | Remove stale session records |
-| `/session prune` | Prune old session data |
-| `/session delete [id]` | Delete a session |
-| `/session delete-all` | Delete all sessions |
+| `/session cleanup` | Show storage used by other sessions, grouped by age |
+| `/session prune --older-than <days> [--dry-run] [--include-named]` | Delete older local sessions; `--dry-run` previews and `--include-named` includes named sessions |
+| `/session delete <id> [--yes]` | Preview deletion of one other session, or delete it with `--yes` |
+| `/session delete-all [--yes]` | Preview deletion of other sessions, or delete them with `--yes` |
+
+Pruning and deleting other sessions exclude the current session and sessions open in another process. `/session delete` without an ID deletes the current session and starts a new one; synced sessions prompt for local-only or local-and-synced deletion.
 
 ## Command Line Flags
 
 | Flag | Description |
 | --- | --- |
 | `--continue` | Resume the most recent session |
-| `-r, --resume[=value]` | Resume a previous session; with no value it opens the session picker. Optionally accepts an existing session ID, task ID, ID prefix (7+ hex chars), or session name (exact, case-insensitive). |
+| `-r, --resume[=value]` | Resume by ID, task ID, ID prefix (7+ hex chars), or exact case-insensitive name. Without a value, pick from multiple sessions (including remote sessions when signed in), resume the sole local session, or start a new one if none exist. |
 | `-n, --name <name>` | Set a name for the new session |
 | `--session-id <id>` | Resume an existing session or task by ID, or set the UUID for a new session |
 | `--connect[=sessionId]` | Connect directly to a remote session (optionally specify session ID or task ID) |
-| `--remote` | Enable remote control of your session from GitHub web and mobile |
-| `--remote-export` | **Removal candidate:** rejected flag; do not run. Use `--sync-session=on` for read-only history sync |
+| `--remote` | Start with remote control enabled (not listed in `copilot --help`; `/remote on` does the same inside a session) |
+| `--remote-export` | Not listed in `copilot --help`; use `--sync-session=on` for read-only history sync |
 | `--sync-session[=on\|off]` | Upload session history for a view-only account copy when policy permits; `off` disables sync for this run; no incoming control |
 | `--share [path]` | Share the session to a markdown file after completion in non-interactive mode (default: `./copilot-session-<id>.md`) |
 | `--share-gist` | Share the session to a secret GitHub gist after completion in non-interactive mode |
@@ -444,7 +450,7 @@ You can export an in-progress interactive session with `/share`, and capture a n
 ## Summary
 
 - ✅ Sessions maintain conversation history and context
-- ✅ Use `--continue` to reattach to the most recent session, and `--resume` to pick a previous one
+- ✅ Use `--continue` for the most recent session; `--resume` picks among multiple sessions or resumes the sole local one
 - ✅ `/clear` abandons the session; `/new` starts fresh while keeping the old session backgrounded
 - ✅ `/fork [name]` copies conversation context into another session, not an isolated copy of project files
 - ✅ `/rewind` selects an earlier turn; file restoration requires file rewind to have been enabled at session start
@@ -454,8 +460,8 @@ You can export an in-progress interactive session with `/share`, and capture a n
 - ✅ `/session` subcommands inspect and prune session data (`info`, `checkpoints`, `files`, `prune`, `delete-all`)
 - ✅ Run multiple sessions in different terminals
 - ✅ Export an in-progress interactive session with `/share`, or a non-interactive run with `--share`; use `/share html` for interactive HTML
-- ✅ `/share html` shows `file://` URL and `Ctrl+X O` shortcut to open in browser
-- ✅ Remote control sessions via `--remote` or `/remote` — observe/control sessions remotely
+- ✅ `/share html` prints a `file://` URL; `Ctrl+X O` opens the most recent link
+- ✅ Remote control via `/remote on` when incoming connections are configured; `/remote` shows status
 - ✅ View-only history sync uploads data but does not enable remote control; use `--sync-session=off` for local-only history. Clearing context does not erase transcripts, logs, memory, or exports
 
 ## Next Steps

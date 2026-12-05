@@ -2,8 +2,8 @@
 marp: true
 theme: default
 paginate: true
-backgroundColor: #ffffff
-color: #242424
+backgroundColor: '#ffffff'
+color: '#242424'
 style: |
  section {
  font-family: 'Segoe UI', system-ui, sans-serif;
@@ -89,7 +89,7 @@ copilot --autopilot -p "Create an Express API with auth, tests, and docs"
 # Limit continuation rounds
 copilot --autopilot --max-autopilot-continues 10
 
-# Fully autonomous — no questions
+# Disable the ask_user question form
 copilot --autopilot --no-ask-user --allow-all-tools
 
 copilot --plan --mode autopilot --max-autopilot-continues 3 \
@@ -101,7 +101,7 @@ Or cycle modes mid-session with `Shift+Tab`:
 chat → plan → autopilot
 ```
 
-- **Permission elevation** — shows dialog to prevent auto-denied tool errors
+- **Permission elevation** — accepting a plan with autopilot can show a dialog to prevent auto-denied tool errors
 - **Plan approval menu** — model-curated actions incl. **autopilot+fleet** option
 
 > ✅ Boilerplate, well-defined tasks
@@ -130,7 +130,8 @@ Your Prompt → Orchestrator
 ```
 
 > Orchestrator validates sub-agent work and runs a **bounded multiple** of
-> subagents concurrently; settings and account limits cap parallelism.
+> subagents concurrently; `subagents.maxConcurrency` caps parallelism
+> (ignored on plans without usage-based billing).
 
 Launch directly: `copilot --fleet -i "Add tests for independent modules"`.
 Custom specialists need `include-custom-instructions: true` for repo guidance.
@@ -146,7 +147,7 @@ Models/policies/Auto affect dispatch; inspect actual tasks.
 - `write_agent` continues a multi-turn conversation; `read_agent` includes the
   inbound messages that triggered each turn
 - Background agents have readable names; follow-ups use the returned `agent_id`
-- `/experimental on|off` restarts the CLI automatically to apply the change
+- `/settings experimental on|off` restarts the CLI automatically to apply the change; `/experimental show` lists experimental features
 
 ---
 
@@ -192,7 +193,7 @@ changing personal MCP configuration.
     COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_PAT }}
     BASE_SHA: ${{ github.event.pull_request.base.sha }}
   run: |
-    git diff "$BASE_SHA" HEAD | copilot -p "Review this diff only" \
+    { echo "Review this diff only:"; git diff "$BASE_SHA" HEAD; } | copilot \
       --available-tools 'view,grep,glob' --deny-tool shell --deny-tool write \
       --no-custom-instructions --disable-builtin-mcps --silent
 ```
@@ -204,6 +205,7 @@ it approves all `npm run` scripts, so review them first.
 
 > Pin Actions to an approved immutable commit in your workflow.
 > `write` denial does not cover shell writes; exclude shell for read/search analysis.
+> `-p` ignores piped input, so pipe the instruction together with the diff.
 
 ---
 
@@ -265,12 +267,13 @@ COPILOT_PROVIDER_BASE_URL=http://localhost:11434/v1 \
   copilot
 ```
 
-**Offline mode** — `COPILOT_OFFLINE=true` skips all network access: GitHub authentication, telemetry, web tools, GitHub MCP server, and auto-update are disabled. Requires a local model provider.
+**Offline mode** — `COPILOT_OFFLINE=true` disables GitHub authentication, telemetry, web tools, GitHub MCP server, and auto-update. A local model provider is required; offline mode is not a network firewall.
 
 > `copilot help providers` documents Azure, Anthropic, and OpenAI-compatible providers
 
 `COPILOT_PROVIDER_API_KEY_COMMAND` obtains fresh keys; `COPILOT_PROVIDER_VISION=true`
 requires a capable model. Named `providers.json` is optional and credential-bearing.
+An explicitly selected, populated `COPILOT_PROVIDERS_CONFIG` file takes precedence over provider environment settings; an active environment provider takes precedence over the default file.
 
 ---
 
@@ -335,7 +338,7 @@ copilot help monitoring
 copilot help sandbox
 ```
 
-Other topics: `commands`, `environment`, `limits`, `logging`, `permissions`, `providers`.
+Other topics include `commands`, `environment`, `limits`, `logging`, `permissions`, `providers`; run `copilot help` for the full list.
 
 **Session limits are opt-in** — a soft cap on AI credits
 
@@ -374,10 +377,11 @@ alias cop-resume='copilot --continue'
 - `--trust-folder` admits cwd config for one new prompt-mode run, not all permissions
 - Exact `COPILOT_ALLOW_ALL=true` also trusts executable cwd configuration
 - `/sandbox enable` / `--sandbox`: available without experimental mode
+- Direct file tools are not OS-contained by the command sandbox
 - Linux needs namespaces/network helpers beyond `bwrap`; Docker alone is not proof
 - Credential masking: approved-host HTTPS headers; bypass exposes host credentials
-- `--sync-session=on|off`: read-only history; `/remote off`: stop live control
-- **Removal candidates:** `--remote-export`, `--no-remote` are rejected; do not run
+- `/remote` shows status; enable incoming connections in `/environments`, then `/remote on` enables web/mobile control; `/remote off` stops it
+- `--sync-session=on` uploads session history to your account; `off` disables sync for the run. Sync is separate from live control
 - `--host-environment` / `--host-compute-id`: optional hosted-execution reference
 
 ---
@@ -387,7 +391,7 @@ alias cop-resume='copilot --continue'
 - Commit shared guidance in `.github/copilot-instructions.md`
 - Layer directory-specific rules with `AGENTS.md` and `.github/instructions/`
 - Share instructions, skills, agents, hooks, MCP, and LSP config with the repo
-- Shared MCP: `mcpServers`, explicit `type`, top-level `headers`; `servers`/`requestInit` is an inactive removal candidate
+- Shared MCP: `mcpServers`, explicit `type`, top-level `headers`; `servers`/`requestInit` is unsupported
 - Use least-privilege rules and policy-approved marketplaces
 - Standardize CI prompts and save usage output for auditability
 
@@ -403,7 +407,7 @@ alias cop-resume='copilot --continue'
 **`/chronicle`** (experimental) — session-history insights:
 ```
 /chronicle standup    # your work from the last day
-/chronicle search     # search all session content
+/chronicle search REST  # search session content (query required)
 /chronicle tips       # personalized usage tips
 /chronicle cost-tips  # reduce token usage and cost
 /chronicle improve    # improve copilot-instructions.md
@@ -412,6 +416,7 @@ alias cop-resume='copilot --continue'
 
 > ⚠️ `/chronicle` is experimental — subcommands may change
 
+Research agents may request shell commands; the workflow waits at each approval prompt.
 Research report export: `/share file research ./research-report.md`.
 Read/search-only tools can produce findings but fail to create the report.
 A zero-row history search is not proof of retrieval; do not enable sync to fix it.

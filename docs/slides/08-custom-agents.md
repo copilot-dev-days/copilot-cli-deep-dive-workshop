@@ -2,8 +2,8 @@
 marp: true
 theme: default
 paginate: true
-backgroundColor: #ffffff
-color: #242424
+backgroundColor: '#ffffff'
+color: '#242424'
 style: |
  section {
  font-family: 'Segoe UI', system-ui, sans-serif;
@@ -72,7 +72,7 @@ Model self-reports are not proof of the model used for dispatch.
 
 Live in **`.github/agents/name.agent.md`**, **`.claude/agents/`**, or **`~/.copilot/agents/`**
 
-Create with **`/agent`** slash command or manually
+Create with **`/agent`** → **`n`** (new agent) or manually; the picker creates in `.github/agents/` or the user agents directory
 
 ---
 
@@ -160,7 +160,7 @@ Not listed in the `/agent` menu
 | **Task** | Run tests, builds, linters | Automatic |
 | **General-purpose** | Main-agent capabilities in a separate context | Automatic |
 | **Code-review** | High-signal diff reviews | Automatic / `/review` |
-| **Rubber-duck** | Critique on a complementary model | `/rubber-duck`; do not assume activation |
+| **Rubber-duck** | Critique on a complementary model | `/rubber-duck` when enabled for your account |
 | **Security-review** | 11 vulnerability categories | `/security-review` |
 | **Research** | Deep investigations | `/research` |
 | **REM** | Memory consolidation | Background |
@@ -187,6 +187,7 @@ Plugin agents → remote organization/enterprise agents
 
 First same **file-derived ID** wins; display names do not deduplicate.
 `team/reviewer.agent.md` → `team--reviewer`; `AGENTS.md` is instructions.
+Organization agents live in `/agents` of the organization's `.github` or `.github-private` repository
 Agents can **delegate to other agents** for complex workflows
 
 ---
@@ -212,9 +213,10 @@ Bound delegation by depth and concurrency on usage-based billing accounts:
 ## Inheritance and Restrictions
 
 - Custom subagents opt into repository instructions with `include-custom-instructions: true`
+- Built-in Explore, Task, and Code-review subagents do not inherit repository instructions; session and general-purpose agents do
 - Parent-only extra instruction directories do not carry over; `--no-custom-instructions` wins
 - Delegated analyzer: `view`/`grep`/`glob` only with `strict-tools-list: true`
-- Selected session analyzer also has `skill`/session `sql`; inspect actual tool inventory/events
+- Selected session analyzer can also receive `skill`/session `sql`; inspect actual tool inventory/events
 - Local agent-scoped hooks follow trust/policy; remote agents do not run them
 - `copilot --fleet -i "Add tests for independent modules"` starts parallel orchestration
 

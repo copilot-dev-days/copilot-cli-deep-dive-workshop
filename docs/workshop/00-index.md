@@ -5,8 +5,10 @@ Welcome to this hands-on workshop for mastering GitHub Copilot CLI! This worksho
 ## Prerequisites
 
 - GitHub account with Copilot access (Free, Pro, Pro+, Business, or Enterprise; plan usage limits apply)
-- Current Node.js LTS and npm (for npm installation method)
+- Current Node.js LTS and npm (for npm installation and several later exercises)
+- `python3` (used by Module 8 exercises)
 - Basic command-line experience
+- A Bash-compatible shell for the exercises; on Windows, use a Bash environment such as WSL or Git Bash
 - A code editor (VS Code recommended)
 - Git installed and configured
 - `jq` installed (used by several exercises to inspect JSON output)
@@ -137,7 +139,6 @@ copilot --continue
 | `/env` | Show loaded instructions, MCP servers, skills, agents, hooks, plugins, LSPs, and extensions |
 | `/settings` | Open or edit CLI settings |
 | `/statusline` | Configure status line items |
-| `/changelog` | **Removal candidate (scope only):** retained command inventory entry; not required for workshop exercises |
 | `/subagents` | Configure default and per-agent subagent models |
 | `/vim` | Toggle Vim mode for the prompt input |
 | `/collect-debug-logs` | Collect debug logs to a local `.tgz` file or a secret gist |
@@ -152,6 +153,9 @@ node --version
 
 # Check npm
 npm --version
+
+# Check Python (used by Module 8)
+python3 --version
 
 # Check Git
 git --version
@@ -169,17 +173,15 @@ If you're missing prerequisites (e.g., in a fresh Docker container):
 
 ```bash
 # Basic tools
-apt-get update && apt-get install -y curl git jq gh
+apt-get update && apt-get install -y curl git jq gh python3 perl ca-certificates libatomic1
 
-# Install uv (Python package manager)
-curl -LsSf https://astral.sh/uv/install.sh | sh
-source $HOME/.local/bin/env
-
-# Install nvm and Node.js LTS
+# Install nvm, then use Node.js LTS
 curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/HEAD/install.sh | bash
 source ~/.bashrc
 nvm install --lts
 ```
+
+Then install Copilot CLI using [Module 1](01-installation.md).
 
 ## Getting Help
 

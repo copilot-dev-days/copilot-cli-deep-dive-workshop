@@ -14,6 +14,7 @@ target: vscode
 
 <instructions>
 You MUST assume Docker container is already running and authenticated.
+You MUST source `$HOME/.nvm/nvm.sh` in noninteractive container shells before invoking Copilot when it is installed with nvm.
 You MUST read the module file specified in MODULE_FILE.
 You MUST extract all bash code blocks from the module content.
 You MUST execute each code block using DOCKER_CMD prefix.

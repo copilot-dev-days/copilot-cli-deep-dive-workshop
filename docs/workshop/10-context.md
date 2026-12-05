@@ -131,7 +131,7 @@ Large tool results can spill to a temporary file with a preview/path rather than
  /context
  ```
 
- Before the first message, `/context` can report that context information is not yet available. Send a short message, then run `/context` again to see the visual overview of your current token usage.
+ `/context` shows the token breakdown (System Prompt, System Tools, Messages, Free Space, Buffer) for the selected model. With Auto, it reports usage as unavailable because each turn can use a different model; pick a specific model with `/model` to see the breakdown.
 
 3. Check session stats with `/usage`:
  ```
@@ -239,7 +239,7 @@ Context reduced while preserving important information.
  /context
  ```
 
-3. Start a new session with efficient approach:
+3. Exit with `/exit`, then start a new session with efficient approach:
  ```bash
  copilot
  ```

@@ -2,8 +2,8 @@
 marp: true
 theme: default
 paginate: true
-backgroundColor: #ffffff
-color: #242424
+backgroundColor: '#ffffff'
+color: '#242424'
 style: |
   section {
     font-family: 'Segoe UI', system-ui, sans-serif;
@@ -124,7 +124,7 @@ Exact `COPILOT_ALLOW_ALL=true` also trusts executable cwd configuration.
 Turn hooks off with `disableAllHooks`, or suppress content-hash IDs with `disabledHooks`
 (policy hooks ignore both)
 
-Repository settings disable hooks across sources; a hook-file flag disables only that file.
+The primary repository setting disables user, primary-repository, and plugin hooks; an additional trusted repository disables only its own. A hook-file flag disables only that file.
 
 ---
 
@@ -200,18 +200,20 @@ Track session start/end with `sessionStart` and `sessionEnd`
 
 ```json
 {
+  "hooks": {
   "sessionStart": [{
     "type": "command",
-    "bash": "echo \"[$(date -Iseconds)] SESSION_START\" >> logs/audit.log",
+    "bash": "echo \"[$(date -u +%Y-%m-%dT%H:%M:%SZ)] SESSION_START\" >> logs/audit.log",
     "cwd": ".",
     "timeoutSec": 5
   }],
   "sessionEnd": [{
     "type": "command",
-    "bash": "echo \"[$(date -Iseconds)] SESSION_END\" >> logs/audit.log",
+    "bash": "echo \"[$(date -u +%Y-%m-%dT%H:%M:%SZ)] SESSION_END\" >> logs/audit.log",
     "cwd": ".",
     "timeoutSec": 5
   }]
+  }
 }
 ```
 
@@ -292,7 +294,7 @@ The displayed tool call can still show the original arguments.
 Plugin-packaged hooks receive stable paths:
 
 - `PLUGIN_ROOT` / `COPILOT_PLUGIN_ROOT` / `CLAUDE_PLUGIN_ROOT`
-- `PLUGIN_DATA` / `COPILOT_PLUGIN_DATA` / `CLAUDE_PLUGIN_DATA`
+- `COPILOT_PLUGIN_DATA` / `CLAUDE_PLUGIN_DATA`
 - `COPILOT_PROJECT_DIR` / `CLAUDE_PROJECT_DIR`
 
 Ordinary repository hooks need not have plugin installation/data directories.
@@ -312,7 +314,7 @@ INPUT=$(cat)
 TOOL_NAME=$(echo "$INPUT" | jq -r '.toolName')
 RESULT=$(echo "$INPUT" | jq -r '.toolResult.resultType')
 
-echo "[$(date -Iseconds)] $TOOL_NAME: $RESULT" >> logs/audit.log
+echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $TOOL_NAME: $RESULT" >> logs/audit.log
 ```
 
 > `postToolUse` receives success. Register `postToolUseFailure` for its `error` field.
@@ -320,7 +322,7 @@ echo "[$(date -Iseconds)] $TOOL_NAME: $RESULT" >> logs/audit.log
 > Read a nonexistent disposable file once to test failure logging: expect
 > `TOOL_COMPLETE: view result=failure` and an alert. Its error is a string.
 > A synthetic nested-error replay does not prove `errorOccurred` fired.
-> Path guards require recognized direct write tools; raw `apply_patch` input is not covered.
+> Path guards only fire on `create`/`edit` tools; if the log shows `apply_patch`, switch models with `/model` and repeat.
 
 ---
 
@@ -335,8 +337,8 @@ Open **Module 9** in `docs/workshop/09-hooks.md`
 2. **Exercise 2** — Session logging hooks
 3. **Exercise 3** — Prompt auditing hook
 4. **Exercise 4** — Pre-tool permission control
-5. **Exercise 5** — Success + failure logging
+5. **Exercise 5** — Success + failure logging (Exercise 4 already registers `preToolUse`)
 6. **Exercise 6** — Nested error payload fields
-7. **Exercise 7** — Normalized-path illustration (not a security boundary)
+7. **Exercise 7** — Normalized-path illustration in one session (not a security boundary)
 
 ⏱️ You have **~16 minutes**

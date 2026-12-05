@@ -2,8 +2,8 @@
 marp: true
 theme: default
 paginate: true
-backgroundColor: #ffffff
-color: #242424
+backgroundColor: '#ffffff'
+color: '#242424'
 style: |
   section {
     font-family: 'Segoe UI', system-ui, sans-serif;
@@ -78,7 +78,7 @@ With instructions, Copilot **knows**:
 | `AGENTS.md` | Directory tree | **"Who you are"** |
 | `CLAUDE.md` / `GEMINI.md` | Root/cwd/intermediate/relevant nested paths | Cross-tool guidance |
 | `.github/copilot-instructions.md` | Whole repo | **"How we code here"** |
-| `.github/instructions/*.instructions.md` | File patterns | **"Special rules for these files"** |
+| `.github/instructions/**/*.instructions.md` | File patterns | **"Special rules for these files"** |
 
 ---
 
@@ -150,7 +150,7 @@ Instructions guide behavior — they do not guarantee compliance or enforce perm
 
 ```markdown
 ---
-applyTo: "**/*.test.ts,**/*.spec.ts"
+applyTo: "**/*.test.ts,**/*.spec.ts,**/tests/**"
 ---
 
 # Test File Instructions
@@ -178,8 +178,8 @@ applyTo:
   - "**/*.tsx"
 ```
 
-- Files with `applyTo` are **consolidated into a single table** in `/instructions`
-  output — grouping them reduces context usage
+- Files with `applyTo` are **consolidated into a single table** in the session
+  context and read on demand — `/instructions` still lists each file to toggle
 - Instruction files discovered from **multiple paths are deduplicated** — each
   unique file is loaded only once
 
@@ -240,7 +240,7 @@ Open **Module 3** in `docs/workshop/03-instructions.md`
 - **Exercise 1** — Create `copilot-instructions.md`
 - **Exercise 2** — Create `AGENTS.md`
 - **Exercise 3** — Path-specific instructions
-- **Exercise 4** — Nested `AGENTS.md`
+- **Exercise 4** — Nested `AGENTS.md` (from the root, Copilot may also read it)
 - **Exercise 5** — Commit convention enforcement
 
 ⏱️ You have **~12 minutes**
