@@ -66,7 +66,7 @@ Session admission/start → User prompts → Pre-Tool → Tool execution → Suc
 
 ### Disabling All Hooks
 
-> In repository `.github/copilot/settings.json`, use `disableAllHooks` to skip non-policy hooks from all sources for that repository:
+> In the primary repository's `.github/copilot/settings.json`, use `disableAllHooks` to skip user, primary-repository, and plugin hooks. Managed policy hooks still run. The same setting in an additional trusted repository disables only that repository's hooks:
 
 ```json
 {
@@ -157,10 +157,10 @@ Command `preToolUse` errors/nonzero exits deny (fail-closed), **but timeouts are
 
 > Plugin-packaged hooks use plugin-specific paths; do not assume ordinary repository hooks have a plugin installation/data directory. The plugin environment includes these path names:
 > - `PLUGIN_ROOT`, `COPILOT_PLUGIN_ROOT`, `CLAUDE_PLUGIN_ROOT` — the plugin's installation directory
-> - `COPILOT_PLUGIN_DATA`, `CLAUDE_PLUGIN_DATA`, `PLUGIN_DATA` — the plugin's writable data directory
+> - `COPILOT_PLUGIN_DATA`, `CLAUDE_PLUGIN_DATA` — the plugin's writable data directory
 > - `COPILOT_PROJECT_DIR`, `CLAUDE_PROJECT_DIR` — the project root
 >
-> This lets hook scripts packaged with plugins reference sibling files reliably. Individual discovered hooks can be suppressed with the `disabledHooks` setting; `disableAllHooks` turns off both repository and personal hooks.
+> This lets hook scripts packaged with plugins reference sibling files reliably. Individual discovered hooks can be suppressed with the `disabledHooks` setting; the scope of `disableAllHooks` depends on which repository sets it. Policy hooks still run.
 
 ### Notification Hook Event
 
@@ -262,7 +262,7 @@ Hooks configuration file ready for customization, in a trusted folder so hooks w
        "sessionStart": [
          {
            "type": "command",
-           "bash": "umask 077; INPUT=$(cat); ID=$(printf '%s' \"$INPUT\" | jq -r '.sessionId | gsub(\"[^A-Za-z0-9_-]\"; \"_\")'); mkdir -p logs/session-times; printf '%s' \"$INPUT\" | jq -r '.timestamp' > \"logs/session-times/$ID\"; echo \"[$(date -Iseconds)] SESSION_START\" >> logs/copilot-audit.log",
+           "bash": "umask 077; INPUT=$(cat); ID=$(printf '%s' \"$INPUT\" | jq -r '.sessionId | gsub(\"[^A-Za-z0-9_-]\"; \"_\")'); mkdir -p logs/session-times; printf '%s' \"$INPUT\" | jq -r '.timestamp' > \"logs/session-times/$ID\"; echo \"[$(date -u +%Y-%m-%dT%H:%M:%SZ)] SESSION_START\" >> logs/copilot-audit.log",
            "powershell": "$data = [Console]::In.ReadToEnd() | ConvertFrom-Json; $id = $data.sessionId -replace '[^A-Za-z0-9_-]', '_'; New-Item -ItemType Directory -Force logs/session-times | Out-Null; $data.timestamp | Out-File \"logs/session-times/$id\"; Add-Content logs/copilot-audit.log \"SESSION_START\"",
            "cwd": ".",
            "timeoutSec": 5
@@ -271,7 +271,7 @@ Hooks configuration file ready for customization, in a trusted folder so hooks w
        "sessionEnd": [
          {
            "type": "command",
-           "bash": "umask 077; INPUT=$(cat); ID=$(printf '%s' \"$INPUT\" | jq -r '.sessionId | gsub(\"[^A-Za-z0-9_-]\"; \"_\")'); END=$(printf '%s' \"$INPUT\" | jq -r '.timestamp'); START=$(cat \"logs/session-times/$ID\" 2>/dev/null || echo \"$END\"); echo \"[$(date -Iseconds)] SESSION_END duration=$((END - START))ms\" >> logs/copilot-audit.log",
+           "bash": "umask 077; INPUT=$(cat); ID=$(printf '%s' \"$INPUT\" | jq -r '.sessionId | gsub(\"[^A-Za-z0-9_-]\"; \"_\")'); END=$(printf '%s' \"$INPUT\" | jq -r '.timestamp'); START=$(cat \"logs/session-times/$ID\" 2>/dev/null || echo \"$END\"); echo \"[$(date -u +%Y-%m-%dT%H:%M:%SZ)] SESSION_END duration=$((END - START))ms\" >> logs/copilot-audit.log",
            "powershell": "$data = [Console]::In.ReadToEnd() | ConvertFrom-Json; $id = $data.sessionId -replace '[^A-Za-z0-9_-]', '_'; $start = Get-Content \"logs/session-times/$id\" -ErrorAction SilentlyContinue; Add-Content logs/copilot-audit.log \"SESSION_END duration=$($data.timestamp - $start)ms\"",
            "cwd": ".",
            "timeoutSec": 5
@@ -303,11 +303,13 @@ Hooks configuration file ready for customization, in a trusted folder so hooks w
    ```
 
 **Expected Outcome:**
-Sessions are logged with timestamps and duration:
+The Bash hooks log sessions with timestamps and duration:
 ```
-[2026-02-24T10:30:00+00:00] SESSION_START
-[2026-02-24T10:30:15+00:00] SESSION_END duration=15000ms
+[2026-02-24T10:30:00Z] SESSION_START
+[2026-02-24T10:30:15Z] SESSION_END duration=15000ms
 ```
+
+The PowerShell variants log start and end events and duration without timestamps.
 
 > **How it works:**
 > - Hooks receive JSON data via stdin (standard input)
@@ -330,7 +332,7 @@ Sessions are logged with timestamps and duration:
        "sessionStart": [
          {
            "type": "command",
-           "bash": "echo \"[$(date -Iseconds)] SESSION_START\" >> logs/copilot-audit.log",
+           "bash": "echo \"[$(date -u +%Y-%m-%dT%H:%M:%SZ)] SESSION_START\" >> logs/copilot-audit.log",
            "cwd": ".",
            "timeoutSec": 5
          }
@@ -338,7 +340,7 @@ Sessions are logged with timestamps and duration:
        "sessionEnd": [
          {
            "type": "command",
-           "bash": "echo \"[$(date -Iseconds)] SESSION_END\" >> logs/copilot-audit.log",
+           "bash": "echo \"[$(date -u +%Y-%m-%dT%H:%M:%SZ)] SESSION_END\" >> logs/copilot-audit.log",
            "cwd": ".",
            "timeoutSec": 5
          }
@@ -346,7 +348,7 @@ Sessions are logged with timestamps and duration:
        "userPromptSubmitted": [
          {
            "type": "command",
-           "bash": "INPUT=$(cat); PROMPT=$(echo \"$INPUT\" | jq -r '.prompt // \"\"'); echo \"[$(date -Iseconds)] PROMPT: $(echo \"$PROMPT\" | head -c 100)...\" >> logs/copilot-audit.log",
+           "bash": "INPUT=$(cat); PROMPT=$(echo \"$INPUT\" | jq -r '.prompt // \"\"'); echo \"[$(date -u +%Y-%m-%dT%H:%M:%SZ)] PROMPT: $(echo \"$PROMPT\" | head -c 100)...\" >> logs/copilot-audit.log",
            "cwd": ".",
            "timeoutSec": 5
          }
@@ -381,10 +383,10 @@ Sessions are logged with timestamps and duration:
 **Expected Outcome:**
 All prompts logged with timestamps:
 ```
-[2026-02-24T10:30:00+00:00] SESSION_START
-[2026-02-24T10:30:01+00:00] PROMPT: List all files in the current directory...
-[2026-02-24T10:30:10+00:00] PROMPT: Show me the contents of .github/hooks/workshop-03.json...
-[2026-02-24T10:30:15+00:00] SESSION_END
+[2026-02-24T10:30:00Z] SESSION_START
+[2026-02-24T10:30:01Z] PROMPT: List all files in the current directory...
+[2026-02-24T10:30:10Z] PROMPT: Show me the contents of .github/hooks/workshop-03.json...
+[2026-02-24T10:30:15Z] SESSION_END
 ```
 
 > **Note:** Output above is illustrative, not a lifecycle ordering assertion. Session hooks are not expected for every prompt; capture sanitized fresh/resumed payloads to verify exact ordering on your runtime.
@@ -410,7 +412,7 @@ All prompts logged with timestamps:
    TOOL_ARGS=$(echo "$INPUT" | jq '.toolArgs // .tool_input | if type == "string" then fromjson else . end')
 
    # Log the tool request
-   echo "[$(date -Iseconds)] TOOL_REQUEST: $TOOL_NAME" >> logs/copilot-audit.log
+   echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] TOOL_REQUEST: $TOOL_NAME" >> logs/copilot-audit.log
 
    # Define blocked patterns
    BLOCKED_COMMANDS=("rm -rf" "sudo" "chmod 777" "> /dev/sda" "mkfs")
@@ -459,7 +461,7 @@ All prompts logged with timestamps:
        "sessionStart": [
          {
            "type": "command",
-           "bash": "echo \"[$(date -Iseconds)] SESSION_START\" >> logs/copilot-audit.log",
+           "bash": "echo \"[$(date -u +%Y-%m-%dT%H:%M:%SZ)] SESSION_START\" >> logs/copilot-audit.log",
            "cwd": ".",
            "timeoutSec": 5
          }
@@ -467,7 +469,7 @@ All prompts logged with timestamps:
        "sessionEnd": [
          {
            "type": "command",
-           "bash": "echo \"[$(date -Iseconds)] SESSION_END\" >> logs/copilot-audit.log",
+           "bash": "echo \"[$(date -u +%Y-%m-%dT%H:%M:%SZ)] SESSION_END\" >> logs/copilot-audit.log",
            "cwd": ".",
            "timeoutSec": 5
          }
@@ -506,10 +508,10 @@ All prompts logged with timestamps:
 **Expected Outcome:**
 The hook blocks the command:
 ```
-[2026-02-26T08:10:00+00:00] SESSION_START
-[2026-02-26T08:10:01+00:00] TOOL_REQUEST: report_intent
-[2026-02-26T08:10:01+00:00] TOOL_REQUEST: bash
-[2026-02-26T08:10:02+00:00] SESSION_END
+[2026-02-26T08:10:00Z] SESSION_START
+[2026-02-26T08:10:01Z] TOOL_REQUEST: report_intent
+[2026-02-26T08:10:01Z] TOOL_REQUEST: bash
+[2026-02-26T08:10:02Z] SESSION_END
 ```
 
 Copilot shows: "Denied by preToolUse hook: Command 'sudo' is not allowed by policy"
@@ -532,11 +534,11 @@ Copilot shows: "Denied by preToolUse hook: Command 'sudo' is not allowed by poli
    TOOL_NAME=$(echo "$INPUT" | jq -r '.toolName')
    RESULT_TYPE=$(echo "$INPUT" | jq -r 'if has("error") then "failure" else .toolResult.resultType end')
 
-   echo "[$(date -Iseconds)] TOOL_COMPLETE: $TOOL_NAME result=$RESULT_TYPE" >> logs/copilot-audit.log
+   echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] TOOL_COMPLETE: $TOOL_NAME result=$RESULT_TYPE" >> logs/copilot-audit.log
 
    # Alert on failures
    if [ "$RESULT_TYPE" = "failure" ]; then
-     echo "[$(date -Iseconds)] ALERT: Tool $TOOL_NAME failed!" >> logs/copilot-alerts.log
+     echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] ALERT: Tool $TOOL_NAME failed!" >> logs/copilot-alerts.log
    fi
    EOF
 
@@ -552,21 +554,14 @@ Copilot shows: "Denied by preToolUse hook: Command 'sudo' is not allowed by poli
        "sessionStart": [
          {
            "type": "command",
-           "bash": "echo \"[$(date -Iseconds)] SESSION_START\" >> logs/copilot-audit.log",
+           "bash": "echo \"[$(date -u +%Y-%m-%dT%H:%M:%SZ)] SESSION_START\" >> logs/copilot-audit.log",
            "cwd": ".",
            "timeoutSec": 5
          }
        ],
        "sessionEnd": [],
        "userPromptSubmitted": [],
-       "preToolUse": [
-         {
-           "type": "command",
-           "bash": ".github/hooks/scripts/check-tool.sh",
-           "cwd": ".",
-           "timeoutSec": 10
-         }
-       ],
+       "preToolUse": [],
        "postToolUse": [
          {
            "type": "command",
@@ -589,7 +584,9 @@ Copilot shows: "Denied by preToolUse hook: Command 'sudo' is not allowed by poli
    EOF
    ```
 
-3. Test with various operations and check logs:
+   > **Note:** `preToolUse` stays empty here because `workshop-04.json` already registers `check-tool.sh`; registering it again would run it twice and duplicate log entries.
+
+3. Test with various operations, including one failing tool call, and check logs:
    ```bash
    copilot
    ```
@@ -597,23 +594,27 @@ Copilot shows: "Denied by preToolUse hook: Command 'sudo' is not allowed by poli
    list files in current directory
    ```
    ```
+   Read the file does-not-exist.txt exactly once; do not retry or create it.
+   ```
+   ```
    /exit
    ```
    ```bash
    cat logs/copilot-audit.log
+   cat logs/copilot-alerts.log
    ```
 
 **Expected Outcome:**
 All tool executions are logged with results:
 ```
-[2026-02-26T08:10:00+00:00] SESSION_START
-[2026-02-26T08:10:01+00:00] TOOL_REQUEST: report_intent
-[2026-02-26T08:10:01+00:00] TOOL_REQUEST: bash
-[2026-02-26T08:10:01+00:00] TOOL_COMPLETE: report_intent result=success
-[2026-02-26T08:10:01+00:00] TOOL_COMPLETE: bash result=success
+[2026-02-26T08:10:00Z] SESSION_START
+[2026-02-26T08:10:01Z] TOOL_REQUEST: report_intent
+[2026-02-26T08:10:01Z] TOOL_REQUEST: bash
+[2026-02-26T08:10:01Z] TOOL_COMPLETE: report_intent result=success
+[2026-02-26T08:10:01Z] TOOL_COMPLETE: bash result=success
 ```
 
-For a safe failure check, ask the agent to read an explicitly nonexistent file in the disposable repository exactly once, without retrying. Expect `TOOL_COMPLETE: view result=failure` and `ALERT: Tool view failed!` in `logs/copilot-alerts.log`. This exercises `postToolUseFailure`, not `errorOccurred`.
+The missing-file read logs `TOOL_COMPLETE: view result=failure`, and `logs/copilot-alerts.log` contains `ALERT: Tool view failed!`. This exercises `postToolUseFailure`, not `errorOccurred`.
 
 ### Exercise 6: Error Handling Hooks
 
@@ -636,7 +637,7 @@ For a safe failure check, ask the agent to read an explicitly nonexistent file i
    ERROR_MESSAGE=$(echo "$INPUT" | jq -r '.error.message // "No message"')
    ERROR_CONTEXT=$(echo "$INPUT" | jq -r '.errorContext // .error_context // "unknown"')
    RECOVERABLE=$(echo "$INPUT" | jq -r '.recoverable')
-   TIMESTAMP=$(date -Iseconds)
+   TIMESTAMP=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
    # Log the error
    echo "[$TIMESTAMP] ERROR: $ERROR_TYPE context=$ERROR_CONTEXT recoverable=$RECOVERABLE - $ERROR_MESSAGE" >> logs/copilot-errors.log
@@ -654,7 +655,7 @@ For a safe failure check, ask the agent to read an explicitly nonexistent file i
        "sessionStart": [
          {
            "type": "command",
-           "bash": "echo \"[$(date -Iseconds)] SESSION_START\" >> logs/copilot-audit.log",
+           "bash": "echo \"[$(date -u +%Y-%m-%dT%H:%M:%SZ)] SESSION_START\" >> logs/copilot-audit.log",
            "cwd": ".",
            "timeoutSec": 5
          }
@@ -769,21 +770,21 @@ For a safe failure check, ask the agent to read an explicitly nonexistent file i
    EOF
    ```
 
-3. Test creating a file in the root (should be denied):
+3. Create the allowed `docs/` directory, then test creating a file in the root (should be denied):
    ```bash
+   mkdir -p docs
    copilot
    ```
    ```
    Create a file called config.json in the root directory
    ```
 
-4. Then test creating in docs/ (should be allowed):
-   ```bash
-   copilot
-   ```
+4. In the same session, test creating in docs/ (should be allowed):
    ```
    Create a file called test.md in the docs directory
    ```
+
+   The path guard only fires on the `create` and `edit` tools. If the audit log shows `TOOL_REQUEST: apply_patch` instead, switch to a different model with `/model` and repeat both prompts.
 
 **Expected Outcome:**
 - Root directory file creation is blocked: "Can only edit files in src/, test/, tests/, or docs/ directories"
@@ -949,7 +950,7 @@ This nested error schema is distinct from the string error in `postToolUseFailur
 - ⚠️ `preMcpToolCall` is unverified, not an active configuration recommendation
 - ✅ `agentStop` fires when the agent stops at the end of a turn
 - ✅ `subagentStart` and `subagentStop` fire when a sub-agent is spawned and when it completes
-- ✅ Repository settings `disableAllHooks` skips non-policy hooks across sources; a hook-file flag affects only that file. `disabledHooks` suppresses individual hooks (policy hooks ignore both)
+- ✅ Primary-repository `disableAllHooks` skips user, primary-repository, and plugin hooks; an additional trusted repository disables only its own hooks. A hook-file flag affects only that file; `disabledHooks` suppresses individual hooks, and policy hooks still run
 - ✅ Hook `ask` permission decision prompts user for confirmation
 - ✅ Cross-platform hook configs work across VS Code, Claude Code, and CLI
 - ✅ Hooks can also be declared inline under the `hooks` key in settings

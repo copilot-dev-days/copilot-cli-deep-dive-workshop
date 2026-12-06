@@ -41,7 +41,7 @@ MCP server errors surface directly in session output and in MCP server details, 
 - A tool invocation fails
 - Configuration is invalid
 
-Use `/mcp` inside a session or `copilot mcp list` / `copilot mcp get <name>` from your shell to inspect configured servers and their status. `/mcp reload` restarts servers after you change configuration, and `/mcp auth <name>` re-runs authentication for a remote server.
+Use `/mcp list` inside a session to see servers and their connection status. From your shell, `copilot mcp list` and `copilot mcp get <name>` show configured servers. `/mcp reload` restarts servers after you change configuration, and `/mcp auth <name>` re-runs authentication for a remote server.
 
 ### Server Types
 
@@ -108,7 +108,7 @@ Workspace MCP configuration can live in `.mcp.json` or `.github/mcp.json`:
 > # Add a remote server with auth header
 > copilot mcp add --transport http --header "Authorization: Bearer token" stripe https://mcp.stripe.com
 >
-> # Removal candidate: @modelcontextprotocol/server-github is not supported;
+> # @modelcontextprotocol/server-github is not supported;
 > # do not install it. Use the built-in github-mcp-server instead.
 > copilot mcp get github-mcp-server
 >
@@ -123,7 +123,7 @@ Workspace MCP configuration can live in `.mcp.json` or `.github/mcp.json`:
 >
 > This is useful for scripting MCP configuration and managing servers in CI/CD environments.
 
-> **Removal candidate — original unsupported package example, do not run:**
+> **Unsupported package example, do not run:**
 > ```text
 > copilot mcp add github --env GITHUB_PERSONAL_ACCESS_TOKEN=github_pat_xxx -- npx -y @modelcontextprotocol/server-github
 > ```
@@ -145,13 +145,13 @@ Copilot CLI includes a built-in GitHub MCP server with a default subset of tools
 # Select explicit tools instead of the default subset
 copilot --add-github-mcp-tool "issue_write"
 
-# Select a toolset instead of the default subset
+# Add a toolset to the default subset
 copilot --add-github-mcp-toolset "repos"
 
 # Enable ALL GitHub MCP tools (overrides --add-github-mcp-tool/toolset)
 copilot --enable-all-github-mcp-tools
 
-# Disable the built-in GitHub MCP server entirely
+# Disable all built-in MCP servers, including github-mcp-server
 copilot --disable-builtin-mcps
 
 # Disable a specific MCP server by name
@@ -161,11 +161,11 @@ copilot --disable-mcp-server "my-custom-server"
 copilot --enable-mcp-server "my-custom-server"
 ```
 
-Use `--add-github-mcp-tool "*"` or `--add-github-mcp-toolset "all"` to enable everything. Explicit tool/toolset selections replace the default subset; inspect the resulting inventory rather than assuming defaults remain. The `--disable-mcp-server` flag works for any MCP server (built-in or configured), and can be used multiple times. Its counterpart, `--enable-mcp-server`, turns a server that your settings disable back on for that run only — nothing is persisted — and it is also repeatable.
+Use `--add-github-mcp-tool "*"` or `--add-github-mcp-toolset "all"` to enable everything. Explicit tool selection uses the selected tools instead of the default subset; toolset selection adds to the default subset. The `--disable-mcp-server` flag works for any MCP server (built-in or configured), and can be used multiple times. Its counterpart, `--enable-mcp-server`, turns a server that your settings disable back on for that run only — nothing is persisted — and it is also repeatable.
 
-Inspect `/mcp show github-mcp-server` for the actual tool inventory; notifications/issues may need additional toolsets. `copilot mcp enable NAME` and `disable NAME` persist settings, unlike launch-time flags.
+Run `/mcp get github-mcp-server` to see the actual tool inventory; notifications need an additional toolset. `copilot mcp enable NAME` and `disable NAME` persist settings, unlike launch-time flags.
 
-Issue and pull-request **listing** is not guaranteed in the default subset. For Exercise 1's listing prompts, launch with `copilot --add-github-mcp-toolset issues --add-github-mcp-toolset pull_requests` and verify the corresponding tools are connected. Repository-content access alone does not demonstrate issue/PR listing.
+The default subset is read-only and includes issue and pull-request listing tools (`list_issues`, `list_pull_requests`, `issue_read`, `pull_request_read`, and `search_*`), so Exercise 1 needs no extra flags. Adding the `issues` or `pull_requests` toolsets also adds write tools such as `issue_write`, `create_pull_request`, and `merge_pull_request`.
 
 For an explicitly configured session server, `--mcp-github-auth <server=origin>` approves sending the signed-in account credential to that destination. Use HTTPS (literal loopback HTTP is the exception); never put a token in this argument. `--allow-all-mcp-server-instructions` trusts instructions from all MCP servers: review those servers before broadening instruction trust.
 
@@ -177,7 +177,7 @@ For an explicitly configured session server, `--mcp-github-auth <server=origin>`
 
 **Steps:**
 
-1. Start Copilot:
+1. Start Copilot (the default GitHub MCP tools already include read-only issue and pull-request listing):
  ```bash
  copilot
  ```
@@ -187,7 +187,7 @@ For an explicitly configured session server, `--mcp-github-auth <server=origin>`
  /mcp
  ```
 
- > The in-session MCP view lists servers by source — user, workspace, plugin, and built-in — so the built-in GitHub MCP server shows up here.
+ > The in-session MCP view lists servers by source — user, workspace, plugin, and built-in — so the built-in GitHub MCP server shows up here when you are signed in.
 
 3. The GitHub MCP server is built in and ready to use without any configuration. Try it:
  ```
@@ -407,7 +407,7 @@ MCP server provides structured file access with defined boundaries. Any startup 
  copilot mcp list
  ```
 
- > This reports user, workspace, plugin, and **builtin** sources, including `github-mcp-server`. Disabled servers/policy can affect status; “no servers” is not a universal clean-machine outcome.
+ > This reports user, workspace, plugin, and **builtin** sources. Built-in servers such as `github-mcp-server` appear only when Copilot is signed in. Disabled servers/policy can affect status; “no servers” is not a universal clean-machine outcome.
 
 2. **Show details for a server:**
  ```bash
@@ -451,7 +451,7 @@ MCP server provides structured file access with defined boundaries. Any startup 
 8. **Drive the same view with subcommands:**
  ```
  /mcp list
- /mcp show workshop-memory
+ /mcp get workshop-memory
  /mcp disable workshop-memory
  /mcp enable workshop-memory
  /mcp reload
@@ -472,7 +472,7 @@ You can manage MCP servers without editing config files and inspect them interac
  --allow-tool 'github-mcp-server'
  ```
 
-2. Allow all MCP tools:
+2. Allow all tools from the memory server:
  ```bash
  copilot -p "Using memory create_entities, store my favorite programming language as Rust" \
  --additional-mcp-config @workshop-memory-mcp.json \
@@ -613,9 +613,9 @@ MCP server names (the keys in `"mcpServers"`) support dots (`.`), slashes (`/`),
 | Filesystem | `@modelcontextprotocol/server-filesystem` | File operations |
 | GitHub | Built-in | GitHub integration |
 | Exa | `https://mcp.exa.ai/mcp` (remote) | Web search and page fetching; inspect available tools for code search/company research |
-| PostgreSQL | **Removal candidate:** `@modelcontextprotocol/server-postgres` | Package is not supported; no workshop database fixture. Review a maintained integration before use |
-| Slack | **Removal candidate:** `@modelcontextprotocol/server-slack` | Package is not supported; choose an administrator-approved maintained integration |
-| Brave Search | **Removal candidate:** `@anthropic/mcp-server-brave-search` | Package does not exist; use the Exa remote search exercise instead |
+| PostgreSQL | `@modelcontextprotocol/server-postgres` | Package is not supported; no workshop database fixture. Review a maintained integration before use |
+| Slack | `@modelcontextprotocol/server-slack` | Package is not supported; choose an administrator-approved maintained integration |
+| Brave Search | `@anthropic/mcp-server-brave-search` | Package does not exist; use the Exa remote search exercise instead |
 
 ### Slash Commands
 
@@ -623,16 +623,16 @@ MCP server names (the keys in `"mcpServers"`) support dots (`.`), slashes (`/`),
 
 | Command | Description |
 |---------|-------------|
-| `/mcp` (or `/mcp show`) | Open the MCP server configuration and status interface |
+| `/mcp` | Open the MCP server configuration and status interface |
 | `/mcp list` (or `/mcp ls`) | List attached MCP servers and their status |
-| `/mcp show <server-name>` | Show server details and available tools |
+| `/mcp get <server-name>` (or `/mcp show`) | Show server details and available tools |
 | `/mcp add [server-name]` | Add a new MCP server (interactive wizard) |
 | `/mcp edit <server-name>` | Edit an existing MCP server (interactive wizard) |
-| `/mcp delete <server-name>` | Delete an MCP server |
+| `/mcp remove <server-name>` (or `rm`, `delete`) | Remove an MCP server |
 | `/mcp enable <server-name>` | Enable a previously disabled server (persists across sessions) |
 | `/mcp disable <server-name>` | Disable a server (persists across sessions) |
 | `/mcp reload` | Reload MCP configuration and restart servers |
-| `/mcp auth <server-name>` | Authenticate with a remote MCP server |
+| `/mcp auth [server-name]` | Authenticate with a remote MCP server |
 | `/mcp search [query]` | Search MCP servers from the registry |
 
 Registry search requires experimental features (`--experimental` or `/experimental on`). MCP standard features such as tools, prompts, resources, and resource templates are server-dependent: an empty list or an unsupported-method response is not evidence that every server exposes them.
@@ -667,9 +667,9 @@ Server support also does not guarantee a resource/template API is exposed to the
 - ✅ Server names support npm-style identifiers with `.`, `/`, `@`
 - ✅ `--additional-mcp-config` loads temporary servers
 - ✅ MCP config loads from user, workspace, plugin, and built-in sources
-- ✅ `copilot mcp list` includes builtin sources; verify session-only configuration in that session
+- ✅ `copilot mcp list` includes builtin sources when signed in; verify session-only configuration in that session
 - ✅ `copilot mcp` CLI command for managing servers from the command line
-- ✅ `/mcp` takes subcommands: `list`, `show`, `add`, `edit`, `enable`, `disable`, `delete`, `reload`, `auth`, `search`
+- ✅ `/mcp` takes subcommands: `list`, `get`, `add`, `edit`, `remove`, `enable`, `disable`, `reload`, `auth`, `search`
 - ✅ Remote server auto-retry on transient network failures
 - ✅ MCP OAuth HTTPS redirect URI via self-signed cert fallback
 

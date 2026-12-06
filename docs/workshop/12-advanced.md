@@ -40,7 +40,7 @@ Session Overrides (flags)
 | `~/.copilot/mcp-config.json` | MCP servers |
 | `~/.copilot/lsp-config.json` | Language servers |
 | `~/.copilot/skills/` | Personal skills |
-| `~/.agents/skills/` | Personal skill discovery directory (shared with VS Code extension) |
+| `~/.agents/skills/` | Personal skill discovery directory; excluded when `COPILOT_HOME` points elsewhere |
 | `.github/` | Repository config |
 
 > [!WARNING]
@@ -72,9 +72,9 @@ Sub-agents launched by the task tool have human-readable names in the timeline. 
 
 The `read_agent` output includes inbound messages that triggered each turn in multi-turn agents.
 
-#### `/experimental` Toggle
+#### Experimental Mode Toggle
 
-> Toggling experimental mode with `/experimental on|off` automatically restarts the CLI to apply changes immediately. No manual restart needed.
+> `/experimental show` lists available experimental features. Toggle experimental mode with `/settings experimental on|off`; the CLI restarts automatically to apply the change. No manual restart needed.
 
 #### Monorepo Support
 
@@ -86,7 +86,7 @@ Use `--effort` as a shorthand alias for `--reasoning-effort` to control model re
 
 #### Resume Controls
 
-`--resume` accepts a session ID, task ID, ID prefix, or session name, and opens the session picker when given no value. Use `--continue` to resume the most recent session directly.
+`--resume` accepts a session ID, task ID, ID prefix, or session name. With no value it opens a picker for multiple sessions, resumes the sole local session, or starts a new one if none exist. Use `--continue` to resume the most recent session directly.
 
 #### `copilot app` — Open the Copilot App
 
@@ -101,19 +101,17 @@ This is handy when you want to jump into the app from a terminal without first s
 
 #### Remote Control Sessions
 
-Use the `--remote` flag or `/remote` command to start a remote control session:
+In `/environments`, enable incoming connections; then use these commands in the session:
 >
 > ```text
-> # Start Copilot with remote control enabled
-> copilot --remote
->
-> # Or enable in an existing session
-> /remote
+> /remote on   # enable remote control
+> /remote      # show status or remote access details
+> /remote off  # stop remote control
 > ```
 >
-> Remote control allows another Copilot CLI instance to connect and observe or control your session — useful for pair programming, teaching, and debugging.
+> Remote control lets you observe or steer your session from GitHub web or mobile — useful for checking in on long-running work away from your terminal.
 
-Read-only account history uses `--sync-session=on|off`; it does **not** enable incoming control. Stop live remote access with `/remote off`. Optional `--host-environment NAME` and `--host-compute-id ID` relate to headless hosted execution, not local history export; provisioning/account behavior needs a targeted check.
+`--sync-session=on` uploads session history to your GitHub account so you can view it there; `--sync-session=off` disables sync for that run (it does not delete earlier uploads). Sync does **not** enable incoming control. Stop live remote access with `/remote off`. Optional `--host-environment NAME` and `--host-compute-id ID` relate to headless hosted execution, not local history export; provisioning/account behavior needs a targeted check.
 
 #### ACP Clients Provide MCP Servers
 
@@ -149,11 +147,11 @@ Read-only account history uses `--sync-session=on|off`; it does **not** enable i
 >
 > Run `copilot help providers` for full BYOK documentation including Azure, Anthropic, and OpenAI-compatible providers.
 
-`COPILOT_PROVIDER_API_KEY_COMMAND` runs a trusted command to obtain a fresh key per request; do not log its output. `COPILOT_PROVIDER_VISION=true` opts into image input only for a capable model. The optional `providers.json` named registry takes precedence when populated and stores credential strings in plain text; validate the provider schema and connection before relying on it.
+`COPILOT_PROVIDER_API_KEY_COMMAND` runs a trusted command to obtain a fresh key per request; do not log its output. `COPILOT_PROVIDER_VISION=true` opts into image input only for a capable model. The optional `providers.json` named registry stores credential strings in plain text. An explicitly selected, populated `COPILOT_PROVIDERS_CONFIG` file takes precedence over provider environment settings; an active environment-configured provider takes precedence over the default file. Validate the provider schema and connection before relying on it.
 
 #### Offline Mode
 
-> Set `COPILOT_OFFLINE=true` to enable offline mode. When active, the CLI skips all network access: GitHub authentication, telemetry, web tools, GitHub MCP server, and auto-update are disabled. Requires a local model provider (`COPILOT_PROVIDER_BASE_URL`).
+> Set `COPILOT_OFFLINE=true` to enable offline mode. GitHub authentication, telemetry, web tools, GitHub MCP server, and auto-update are disabled. It requires a local model provider (`COPILOT_PROVIDER_BASE_URL`), which the CLI still reaches over HTTP, so offline mode is not a network firewall.
 
 #### `COPILOT_GH_HOST`
 
@@ -161,7 +159,7 @@ Read-only account history uses `--sync-session=on|off`; it does **not** enable i
 
 #### Help Topics
 
-> Run `copilot help <topic>` without starting a session to access built-in documentation:
+> Run `copilot help <topic>` without starting a session to access built-in documentation. Selected topics (run `copilot help` for the full list):
 >
 > | Topic | Content |
 > |-------|---------|
@@ -194,6 +192,8 @@ Read-only account history uses `--sync-session=on|off`; it does **not** enable i
 > The AI credit limit is a **soft cap**: usage is only known after a model response returns, so a single call can exceed the limit before the CLI blocks the next one. `/clear` and `/new` reset used credits but keep the configured limit. Run `copilot help limits` and `copilot help billing` for the full reference.
 
 ## Hands-On Exercises
+
+Exit an interactive session with `/exit` before running the next shell command. If other sidebar sessions keep the CLI open, press `Ctrl+D` at an empty prompt to quit.
 
 Absolute paths such as `/custom/path` and `/new/path` are schematic: substitute existing, writable directories you control. Review added roots before trusting their configuration.
 
@@ -285,8 +285,8 @@ Environment variables customize Copilot behavior.
            BASE_SHA: ${{ github.event.pull_request.base.sha }}
            COPILOT_ALLOW_ALL: "false"
          run: |
-           git diff "$BASE_SHA" HEAD | \
-           copilot -p "Review this supplied PR diff against its base; report findings only" \
+           { echo "Review this supplied PR diff against its base; report findings only:"; git diff "$BASE_SHA" HEAD; } | \
+           copilot \
              --available-tools 'view,grep,glob' \
              --deny-tool 'shell' \
              --deny-tool 'write' \
@@ -296,7 +296,7 @@ Environment variables customize Copilot behavior.
              --silent
  ```
 
- > Review and pin third-party Actions to an approved immutable commit in your own workflow. The checkout retrieves the actual PR head; `BASE_SHA` names that PR's base commit, not a guessed default branch. Restrict this exercise to trusted code, configuration, and token scope. Denying `write` alone would not prevent shell writes; here agent shell tools are excluded. The CLI itself still writes session/usage files.
+ > Review and pin third-party Actions to an approved immutable commit in your own workflow. The checkout retrieves the actual PR head; `BASE_SHA` names that PR's base commit, not a guessed default branch. The instruction and diff are piped together as the prompt, because `-p` ignores piped input. Restrict this exercise to trusted code, configuration, and token scope. Denying `write` alone would not prevent shell writes; here agent shell tools are excluded. The CLI itself still writes session/usage files.
 
  > [!NOTE]
  > Shell approval matches on a first-level subcommand, such as `git push` or `gh pr create`, so `shell(git)` on its own does not cover them. Use `shell(git:*)` to match every git command. The wildcard matches on the command stem, so `shell(git:*)` matches `git push` but not `gitea`.
@@ -513,7 +513,7 @@ Full command-line control over Copilot behavior.
 
 6. **Switch out of Autopilot mid-session:**
 
- Use `Shift+Tab` to cycle back to chat or plan mode, or press `Esc` to interrupt the current autonomous operation.
+ Use `Shift+Tab` to cycle back to chat or plan mode, or press `Esc` twice to interrupt the current autonomous operation.
 
  ```
  # Manual reads remain auto-approved; other requests follow effective rules/grants
@@ -532,7 +532,7 @@ Full command-line control over Copilot behavior.
  # Still use tool restrictions with autopilot
  copilot --autopilot --deny-tool 'shell(rm)' --deny-tool 'shell(git push)'
 
- # Disable agent questions for fully autonomous operation
+ # Disable the ask_user question form (replies can still contain questions)
  copilot --autopilot --no-ask-user --allow-all-tools -p "Fix linting errors"
 
  # Review changes after autopilot completes
@@ -624,6 +624,8 @@ Copilot autonomously completes multi-step tasks with minimal human intervention.
  # - 3 agents for tests in parallel
  # = 9 sub-agents potentially running concurrently
  ```
+
+ `subagents.maxConcurrency` sets a concurrency limit; it is ignored on Copilot plans without usage-based billing.
 
 7. **Monitor fleet progress:**
 
@@ -968,6 +970,8 @@ Language servers are configured and verified with `/lsp test`, and you can tune 
  copilot config model
  ```
 
+ A key that is not set in `settings.json` prints nothing and exits with status 1. Use `copilot config --list` to print all set keys.
+
 2. Example settings file:
 
  ```json
@@ -1027,7 +1031,7 @@ Custom user settings for your workflow in `settings.json`, plus the LSP configur
  /login
  ```
 
- Credentials are held in your system credential store, or in the machine-managed `~/.copilot/config.json` when no credential store is available. Use `/logout` rather than deleting files.
+ Credentials are held in your system credential store, or in the machine-managed `~/.copilot/config.json` when no credential store is available. Use `/logout` rather than deleting files. Environment-token and GitHub CLI authentication are separate and are not cleared by `/logout`.
 
 2. **Tool not working:**
 
@@ -1058,6 +1062,8 @@ Custom user settings for your workflow in `settings.json`, plus the LSP configur
  /session prune
  /session delete-all
  ```
+
+ `/session delete-all` previews what it would remove; add `--yes` to delete.
 
  Or start fresh in the current session:
 
@@ -1118,6 +1124,8 @@ Custom user settings for your workflow in `settings.json`, plus the LSP configur
  ```
 
  > **Note**: If no session has been started yet, `/diagnose` shows a helpful message guiding you to start one first. Run it inside an active session for full diagnostics.
+
+ Use `/collect-debug-logs` to gather a local log archive. Logs may contain sensitive data, so review them before sharing.
 
 **Expected Outcome:**
 You can diagnose and resolve common problems using `/diagnose`, LSP timeout tuning, and shell mode access.
@@ -1189,7 +1197,7 @@ You can diagnose and resolve common problems using `/diagnose`, LSP timeout tuni
  EOF
  ```
 
- **Removal candidate — original unsupported schema, do not apply:** `"servers": {"team-tools": {"requestInit": {"headers": {"Authorization": "Bearer ${TEAM_MCP_TOKEN}"}}}}`. Retained for identification; use the supported schema above and do not commit real credentials.
+ **Unsupported schema, do not apply:** `"servers": {"team-tools": {"requestInit": {"headers": {"Authorization": "Bearer ${TEAM_MCP_TOKEN}"}}}}`. Use the supported schema above and do not commit real credentials.
 
 4. **Establish review checklist:**
 
@@ -1315,6 +1323,8 @@ Maximum performance from Copilot CLI using parallelization, autopilot, and fleet
  - Synthesize findings into a structured report
  - Offer to export the report as a markdown file
 
+ Research agents can request shell commands (for example `gh api` or a scripted page fetch). The workflow waits at each approval prompt; review and approve or reject each request.
+
 2. **Export research output:**
 
  ```
@@ -1352,7 +1362,7 @@ Maximum performance from Copilot CLI using parallelization, autopilot, and fleet
  /chronicle standup
 
  # Search all session content by keyword or topic
- /chronicle search
+ /chronicle search REST
 
  # Get tips based on your usage patterns
  /chronicle tips
@@ -1366,7 +1376,7 @@ Maximum performance from Copilot CLI using parallelization, autopilot, and fleet
 
  `/chronicle` subcommands:
  - **`standup`** — Report on your work from the last day
- - **`search`** — Search all session content by keyword or topic
+ - **`search <query>`** — Search all session content by keyword or topic; a query is required
  - **`tips`** — Personalized tips based on your usage patterns
  - **`cost-tips`** — Personalized tips to reduce token usage and cost
  - **`improve`** — Suggest improvements to `copilot-instructions.md`
@@ -1391,7 +1401,7 @@ You can run deep-research workflows and extract insights from your session histo
 | `~/.copilot/lsp-config.json` | Language server definitions |
 | `.github/lsp.json` | Project language server definitions |
 | `~/.copilot/skills/` | Personal skills |
-| `~/.agents/skills/` | Personal skill discovery (shared with VS Code) |
+| `~/.agents/skills/` | Personal skill discovery; excluded when `COPILOT_HOME` points elsewhere |
 | `.github/copilot-instructions.md` | Repository instructions |
 
 ### Key Command-Line Flags
@@ -1402,7 +1412,7 @@ You can run deep-research workflows and extract insights from your session histo
 | `-i, --interactive` | Interactive mode with auto-executed prompt |
 | `--model` | Select AI model |
 | `--continue` | Resume the most recent session |
-| `-r, --resume[=value]` | Resume a previous session; with no value it opens the session picker. Optionally accepts an existing session ID, task ID, ID prefix (7+ hex chars), or session name (exact, case-insensitive). |
+| `-r, --resume[=value]` | Resume by ID, task ID, ID prefix (7+ hex chars), or exact case-insensitive name. Without a value, pick from multiple sessions, resume the sole local session, or start a new one if none exist. |
 | `--yolo` / `--allow-all` | Allow all tools, paths, and URLs |
 | `--allow-tool` / `--deny-tool` | Allow/deny specific tools |
 | `--allow-url` / `--deny-url` | Allow/deny specific URLs |
@@ -1414,16 +1424,13 @@ You can run deep-research workflows and extract insights from your session histo
 | `--additional-mcp-config` | Add MCP config as inline JSON or an `@`-prefixed file path |
 | `--max-ai-credits` | Set a session AI credit limit |
 | `--session-id` | Resume an existing session/task by ID or set a new session UUID |
-| `--remote-export` | **Removal candidate:** rejected; use `--sync-session=on` for read-only history |
-| `--no-remote` | **Removal candidate:** rejected; use `/remote off` for live control |
-| `--no-remote-export` | Accepted but unlisted; runtime semantics unverified. Prefer documented sync control |
-| `--sync-session[=on\|off]` | Read-only account-history sync for this run; no incoming control |
+| `--sync-session[=on\|off]` | Enable or disable session-history upload to your account for this run; separate from incoming control |
 | `--enable-memory` | Enable memory in prompt mode |
 | `--allow-all-mcp-server-instructions` | Include initialization instructions from all MCP servers |
 | `--no-bash-env` | Disable BASH_ENV support |
 | `--autopilot` | Enable autonomous multi-step execution |
 | `--max-autopilot-continues` | Limit autopilot continuation rounds (default: 5) |
-| `--no-ask-user` | Disable agent questions (fully autonomous) |
+| `--no-ask-user` | Disable the `ask_user` question form; replies can still contain questions |
 | `--acp` | Start as Agent Client Protocol server |
 | `--stream` | Enable/disable streaming (on/off) |
 | `--bash-env` | Source BASH_ENV in shell sessions |
@@ -1520,15 +1527,15 @@ alias cop-resume='copilot --continue'
 - ✅ **Monorepo discovery** is resource-specific; inspect `/env` and applicable instruction scopes
 - ✅ **`/diagnose` command** for troubleshooting session and environment issues
 - ✅ **`--max-autopilot-continues`** limits autopilot continuation rounds (default: 5)
-- ✅ **`--no-ask-user`** enables fully autonomous operation without questions
+- ✅ **`--no-ask-user`** disables the question form for more autonomous operation
 - ✅ **`--acp`** starts Agent Client Protocol server
 - ✅ **`--output-format json`** enables JSONL output for scripting
 - ✅ **`--stream`** controls streaming mode
 - ✅ **`-i, --interactive`** starts interactive mode with auto-executed prompt
-- ✅ **Remote control sessions** via `--remote` or `/remote`
+- ✅ **Remote control sessions** via `/remote on` once incoming connections are enabled; `/remote` shows status
 - ✅ **ACP clients** can provide MCP servers when starting/loading sessions
 - ✅ **`copilot help monitoring`** documents OpenTelemetry configuration
-- ✅ **`copilot help <topic>`** covers billing, commands, config, environment, limits, logging, monitoring, permissions, providers, and sandbox
+- ✅ **`copilot help <topic>`** covers topics including billing, commands, config, environment, limits, logging, monitoring, permissions, providers, and sandbox
 - ✅ **OpenTelemetry monitoring** — sub-agent INTERNAL spans, `time_to_first_chunk` metric
 - ✅ **Session limits** are opt-in via `--max-ai-credits` and `/limits` (soft cap, minimum 30 AI credits)
 - ✅ **LSP configuration** defines language servers explicitly in `~/.copilot/lsp-config.json` or `.github/lsp.json`; none run by default

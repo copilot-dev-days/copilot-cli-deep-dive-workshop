@@ -95,8 +95,9 @@ The main example contains user settings. Reference subsections distinguish user,
 |--------|------|---------|-------------|
 | `model` | string | (varies) | AI model to use; changeable via `/model` or `--model` |
 | `defaultMode` | string | `"interactive"` | Agent mode new interactive sessions start in: `"interactive"`, `"plan"`, or `"autopilot"`; `--mode`, `--autopilot`, and `--plan` still win when passed |
-| `defaultPermissionMode` | string | `"manual"` | Permission mode new interactive sessions start in: `"manual"`, `"assisted"`, or `"allow-all"`; pairs with `defaultMode: "autopilot"` to skip the autopilot permission confirmation entirely |
+| `defaultPermissionMode` | string | `"manual"` unless an eligible organization targets Assisted | Permission mode new interactive sessions start in: `"manual"`, `"assisted"`, or `"allow-all"`; pairs with `defaultMode: "autopilot"` to skip the autopilot permission confirmation entirely |
 | `theme` | string | `"github"` | Color theme: `"default"`, `"github"`, `"dim"`, `"high-contrast"`, or `"colorblind"` |
+| `transparentBackground` | bool | `false` | Use the terminal background instead of the theme background (`github` theme on truecolor terminals); also toggled from `/theme` |
 | `mouse` | bool | `true` | Mouse support |
 | `banner` | string | `"once"` | Startup banner: `"always"`, `"never"`, or `"once"` |
 | `bannerStyle` | string | `"mona"` | Which artwork the startup banner uses: `"mona"` (two-Mona pixel-art hi-five) or `"classic"` (COPILOT wordmark with the goggled mascot); ignored when `banner` resolves to `"never"` |
@@ -126,9 +127,9 @@ The main example contains user settings. Reference subsections distinguish user,
 | `continueOnAutoMode` | bool | `false` | Auto-switch to auto mode on rate limit errors; does not apply to global limits |
 | `stayInAutopilot` | bool | `true` | Stay in autopilot mode after an autopilot task completes |
 | `effortLevel` | string | (varies) | Reasoning effort level; also set with `--effort` / `--reasoning-effort` |
-| `contextTier` | string | `"default"` | Context window tier for tiered-pricing models: `"default"` or `"long_context"` |
+| `contextTier` | string | catalog preference, else `"default"` | Context window tier for tiered-pricing models: `"default"` or `"long_context"` |
 | `respectGitignore` | bool | `true` | Exclude gitignored files from the `@` file mention picker |
-| `disableAllHooks` | bool | `false` | Disable all hooks (repo-level and user-level) |
+| `disableAllHooks` | bool | `false` | Disable user, repository, and plugin hooks (in an additional trusted repository, only that repository's hooks); managed policy hooks still run |
 | `ide.autoConnect` | bool | `true` | Auto-connect to IDE workspace on startup |
 | `ide.openDiffOnEdit` | bool | `true` | Open file edit diffs in connected IDE for approval |
 | `customAgents.defaultLocalOnly` | bool | `false` | Default to local agents only (skip remote org/enterprise agents) |
@@ -157,6 +158,10 @@ The main example contains user settings. Reference subsections distinguish user,
 | `extensions.disabledExtensions` | array | CLI extensions to keep from loading |
 | `githubMcpToolsets` / `githubMcpTools` | array | Toolsets and tools enabled on the built-in GitHub MCP server |
 | `enableAllGithubMcpTools` | bool | Enable every GitHub MCP server tool instead of the default subset |
+
+#### Auto Routing Settings
+
+`autoTier` selects an Auto routing profile, normally `efficiency`, `balance`, or `intelligence` (local sessions also accept server-advertised profiles). Separately, `fusionTier` accepts `standard`, `high`, or `max` when Auto is selected; set it with `copilot config fusionTier <tier>`. Managed organization settings may override it.
 
 #### Subagent Settings
 
@@ -234,6 +239,8 @@ Linux requires usable namespaces plus `bwrap`, `slirp4netns`, util-linux `unshar
 | `voice.enabled` | bool | Enable voice mode (dictation) |
 | `voice.selectedModel` | string | Transcription model used by voice mode |
 
+Use `/voice` in an interactive session to manage dictation.
+
 > Run `copilot help config` for the authoritative settings reference, or `/settings` to open the settings dialog and browse every key with its effective value and default.
 
 ### Environment Variables Reference
@@ -247,7 +254,7 @@ Linux requires usable namespaces plus `bwrap`, `slirp4netns`, util-linux `unshar
 | `COPILOT_MODEL` | Set default model (overridden by --model or /model) | -- |
 | `COPILOT_ALLOW_ALL` | Truthy spellings auto-approve tools; exactly `"true"` also trusts cwd configuration (including executable hooks/MCP/plugins) | -- |
 | `COPILOT_AUTO_TIER` | Auto routing profile; requires Auto model. Stored enum values and account-enabled picker choices can differ; verify `/model` rather than inferring availability from a successful config write | Flag/persisted setting override env |
-| `COPILOT_ASSISTED_APPROVAL` | Review tool permission requests with the assisted-approval safety judge (same as `--assisted-approval`) | -- |
+| `COPILOT_ASSISTED_APPROVAL` | Use the assisted-approval safety judge in non-interactive prompt mode; interactive sessions refuse to start while it is set | -- |
 | `COPILOT_AUTO_UPDATE` | Set "false" to disable auto-updates | -- |
 | `COPILOT_CUSTOM_INSTRUCTIONS_DIRS` | Comma-separated additional dirs for instruction files | -- |
 | `COPILOT_EDITOR` | Editor for interactive editing (plan, prompts) | Highest (over VISUAL, EDITOR) |
@@ -348,7 +355,7 @@ Environment variables are one configuration path. User/managed `telemetry.header
 | `--allow-all-tools` | Allow all tools without confirmation |
 | `--allow-all-paths` | Disable file path verification |
 | `--allow-all-urls` | Allow all URLs without confirmation |
-| `--assisted-approval` | Probabilistic judge, not a security boundary; explicit `AUTO_APPROVAL` disable or managed policy can block it; no experimental prerequisite |
+| `--assisted-approval` | Non-interactive runs: probabilistic judge, not a security boundary; explicit `AUTO_APPROVAL` disable or managed policy can block it; no experimental prerequisite |
 | `--sandbox` | Enable command sandboxing for this session; host prerequisites and managed policy apply |
 | `--add-dir <directory>` | Add file access and trust that root's skills/agents (repeatable) |
 | `--trust-folder` | Trust resolved cwd configuration for one new prompt-mode session; no saved trust or tool/path/URL approvals |
@@ -360,32 +367,32 @@ Environment variables are one configuration path. User/managed `telemetry.header
 | `--auto-tier <profile>` | Select exact advertised Auto routing profile |
 | `--dynamic-retrieval skills=on\|off` | Control skill retrieval and persist its preference |
 | `--max-autopilot-continues <n>` | Limit autopilot rounds (default: 5) |
-| `--no-ask-user` | Disable agent questions |
+| `--no-ask-user` | Disable the `ask_user` question form; replies can still contain questions |
 | `--agent <agent>` | Use a specific custom agent |
 | `--additional-mcp-config <json-or-@file>` | Add MCP config as inline JSON or an `@`-prefixed file path (repeatable) |
 | `--max-ai-credits <credits>` | Set a session AI credit limit |
 | `--usage-output-file <file>` | Write final usage statistics as JSON to the specified file |
 | `--session-id <id>` | Resume a session/task by ID or set a UUID for a new session |
-| `--remote-export` | Rejected; the documented read-only history control is `--sync-session=on\|off`. Keep it off for this workshop |
 | `--remote` | Enable remote control of your session from GitHub web and mobile |
-| `--no-remote` | Rejected; `/remote off` controls live control separately from history sync |
-| `--no-remote-export` | Accepted but unlisted; runtime semantics unverified. Prefer documented `--sync-session=off` for history sync |
-| `--sync-session[=on\|off]` | Read-only account-history sync for this run, without incoming control |
+| `--sync-session[=on\|off]` | Upload session history to a read-only account view, without incoming control; use `off` for this workshop |
 | `--host-environment <name>` / `--host-compute-id <id>` | Optional headless hosted environment and stable compute identity; not core exercises |
 | `--enable-memory` | Enable memory in prompt mode |
 | `--allow-all-mcp-server-instructions` | Include initialization instructions from all MCP servers |
 | `--no-bash-env` | Disable BASH_ENV support |
-| `--add-github-mcp-tool <tool>` | Add GitHub MCP server tool (repeatable) |
-| `--add-github-mcp-toolset <set>` | Add GitHub MCP toolset (repeatable) |
+| `--add-github-mcp-tool <tool>` | Select GitHub MCP tools instead of the default subset (repeatable) |
+| `--add-github-mcp-toolset <set>` | Add GitHub MCP toolsets to the default subset (repeatable) |
 | `--enable-all-github-mcp-tools` | Enable all GitHub MCP tools |
 | `--disable-builtin-mcps` | Disable built-in MCP servers |
 | `--disable-mcp-server <name>` | Disable specific MCP server (repeatable) |
 | `--enable-mcp-server <name>` | Re-enable a settings-disabled server for this run only |
 | `--mcp-github-auth <server=origin>` | Approve account credential destination for an explicit additional-config server; never put a token in this argument |
 | `--plugin-dir <directory>` | Load plugin from local dir (repeatable) |
-| `--extension-sdk-path <directory>` | Override the bundled `@github/copilot-sdk` injected into extension subprocesses with a local `copilot-sdk/` folder; invalid paths fall back to the bundled SDK |
+| `--extension-sdk-path <directory>` | Override the bundled `@microsoft/copilot-sdk` injected into extension subprocesses with a local `copilot-sdk/` folder; invalid paths fall back to the bundled SDK |
+| `--extension-preload <file>` | Load a trusted Node.js module (absolute `.cjs` or `.mjs` path) in every extension process before the extension; repeatable in load order |
+| `--blind` | Hide model identity and usage details for this launch; requires `--model` and disables the Sessions sidebar |
+| `--decision <boolean\|choice>` / `--choice <value>` | One-shot decision inference; requires `-p` and `DECISIONS_API` in `COPILOT_CLI_ENABLED_FEATURE_FLAGS`. `choice` needs at least two `--choice` values; refusals exit nonzero |
 | `--secret-env-vars [vars...]` | Strip named variables from shell/MCP environments and mask some outputs; secrets arriving via other tool-result routes can still reach model/history |
-| `--no-custom-instructions` | Disable AGENTS.md loading |
+| `--no-custom-instructions` | Disable custom instruction-file loading, including AGENTS.md |
 | `--output-format <format>` | Output as text or json (JSONL) |
 | `--stream <mode>` | Streaming: on or off |
 | `--acp` | Start as Agent Client Protocol server |
@@ -441,6 +448,9 @@ copilot help monitoring
 This displays documentation on configuring OpenTelemetry for Copilot CLI observability, including OTLP exporter settings, span attributes, and monitoring backend integration.
 
 ## Hands-On Exercises
+
+> [!TIP]
+> If `/exit` leaves the CLI open because another sidebar session is active, press `Ctrl+D` at an empty prompt to return to the shell.
 
 ### Exercise 1: Explore Your Configuration
 
@@ -508,7 +518,8 @@ This displays documentation on configuring OpenTelemetry for Copilot CLI observa
    ```bash
    copilot config --repo model auto
    copilot config --local includeCoAuthoredBy off
-   copilot config --repo --list --json | jq '{model, includeCoAuthoredBy}'
+   copilot config --repo --list --json | jq '{model}'
+   copilot config --local --list --json | jq '{includeCoAuthoredBy}'
    copilot config --rm allowedUrls github.com
    ```
    The last command removes only that list item if present; use it only for an exercise-owned grant. Unset reads can exit with status 1. JSON listings/MCP files may contain secrets; select fields and do not share raw output.
@@ -544,7 +555,15 @@ You can view, modify, and verify settings at user and repository scope, and you 
    copilot --sync-session=off -p "What model are you using?"
    ```
 
-   Model self-report is not dispatch proof; inspect the session's `/model` information and account availability.
+   Model self-report is not dispatch proof. The prompt-mode run exits, so start an interactive session to check the active model:
+
+   ```bash
+   copilot --sync-session=off
+   ```
+
+   ```
+   /model
+   ```
 
 3. Add extra instruction directories:
 
@@ -568,7 +587,12 @@ You can view, modify, and verify settings at user and repository scope, and you 
    ```bash
    export COPILOT_EDITOR="code --wait"
    copilot --sync-session=off
-   # Use the plan UI's displayed edit action; terminal shortcuts may differ
+   ```
+
+   Create a plan, then use the plan UI's displayed edit action to open it in your editor (terminal shortcuts may differ):
+
+   ```
+   /plan Plan a small hello-world program
    ```
 
 5. Restore recorded variable values when done; if they were originally unset:
@@ -614,7 +638,7 @@ You can control Copilot behavior via environment variables and understand their 
    - `autoConnect: false` prevents auto-connecting to IDEs on startup
    - `openDiffOnEdit: false` shows file diffs in terminal only, not in IDE
 
-4. Test the difference: with `openDiffOnEdit: true`, ask Copilot to edit a file and observe the diff opening in VS Code.
+4. Test the difference: with `openDiffOnEdit: true`, ask Copilot to edit a file and observe the diff opening in VS Code for approval. Edits that are preapproved (or allowed with allow-all) apply directly without a diff.
 
 **Expected Outcome:**
 You understand how Copilot integrates with IDEs and can customize the behavior.
@@ -636,6 +660,8 @@ You understand how Copilot integrates with IDEs and can customize the behavior.
    ```bash
    copilot --sync-session=off --screen-reader
    ```
+
+   This flag persists `screenReader: true` in `settings.json`. Revert it with `copilot config screenReader off`.
 
 3. Disable color output for logging or plain terminals:
 
@@ -706,10 +732,10 @@ Verify UI visibility in a live session. Streamer mode does not redact prompts, s
 
 4. Document the template in your AGENTS.md.
 
-5. Verify the announcements appear on startup:
+5. Verify the announcements appear on startup. The banner shows only once by default, so force it with `--banner`; one announcement is picked at random:
 
    ```bash
-   copilot --sync-session=off
+   copilot --sync-session=off --banner
    # One of the announcement messages should appear in the banner
    ```
 
@@ -744,7 +770,7 @@ You can create and distribute team-standard configurations across user and repos
    ls ./my-logs/
    ```
 
-4. Use the built-in ripgrep or switch to system ripgrep:
+4. Use the built-in ripgrep or switch to system ripgrep (requires `rg` on your `PATH`):
 
    ```bash
    # Use the system ripgrep instead of bundled
@@ -786,14 +812,14 @@ You can enable detailed logging and understand the log directory structure.
    /footer
    ```
 
-5. Capture the final usage numbers from a scripted run as JSON:
+5. In a second terminal (keep the interactive session open), capture the final usage numbers from a scripted run as JSON:
 
    ```bash
    copilot --sync-session=off -p "Read README.md with a file tool and summarize it. No shell, writes, network, or agents." --usage-output-file ./usage.json
    jq . ./usage.json
    ```
 
-6. Remove the limit when you are done:
+6. Back in the interactive session, remove the limit when you are done:
 
    ```
    /limits unset max-ai-credits
@@ -851,9 +877,9 @@ You can set, inspect, and clear a session AI credit limit, and export final usag
 - `copilot init`, `copilot instruction list --json`, and `copilot lsp list --json` support shell-based setup/inspection.
 - `autoTier` controls Auto routing; skill dynamic retrieval persists its choice. Inspect actual routing/loading rather than asserting a specific runtime model.
 - `copilot --sync-session=off --plan --mode autopilot -p "Plan and implement a focused test improvement"` supports autonomous plan implementation; permissions and `--max-autopilot-continues` still bound continuation, not every side effect.
-- Custom subagents opt into repository instructions with `include-custom-instructions: true`. Authored `models`, `modelPolicy`, and `reasoningEffort` interact with `/subagents` overrides and Auto; local agent-scoped hooks follow trust/policy controls.
+- Custom subagents opt into repository instructions with `include-custom-instructions: true`. Use authored `model`, `model-policy`, and `reasoning-effort` frontmatter (`models`, `modelPolicy`, and `reasoningEffort` can be ignored); these interact with `/subagents` overrides and Auto; local agent-scoped hooks follow trust/policy controls.
 - History sync differs from remote control and hosted execution. Optional `copilot sessions import FILE --dry-run` and `copilot memories import FILE --dry-run` validate prepared JSONL; imports are not required.
-- `~/.copilot/providers.json` optionally declares named BYOK providers/models. It takes precedence over provider environment routing when populated, stores credentials as plain text, and does not expand `$KEY` strings. Review the official provider schema and validate a chosen provider before use.
+- `~/.copilot/providers.json` optionally declares named BYOK providers/models. An explicitly selected, populated `COPILOT_PROVIDERS_CONFIG` file takes precedence over provider environment settings, and an active environment-configured provider takes precedence over the default file. It stores credentials as plain text and does not expand `$KEY` strings. Review the official provider schema and validate a chosen provider before use.
 
 ## Workshop Complete! 🎉
 

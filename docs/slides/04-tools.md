@@ -2,8 +2,8 @@
 marp: true
 theme: default
 paginate: true
-backgroundColor: #ffffff
-color: #242424
+backgroundColor: '#ffffff'
+color: '#242424'
 style: |
  section {
  font-family: 'Segoe UI', system-ui, sans-serif;
@@ -107,8 +107,10 @@ Three choices when Copilot wants to use a tool:
 | Option | Scope | Use when... |
 |--------|-------|-------------|
 | **Yes** | This one time | Cautious, first use |
-| **Yes, for session** | Rest of session | Trusted, repeated tool |
+| **Yes, and don't ask again … in this repo** | Saved for this repo until `/reset-allowed-tools` | Trusted, repeated tool |
 | **No** | Denied | Dangerous or wrong |
+
+> Commands recognized as read-only (`ls`, `du`) run without asking.
 
 > `/reset-allowed-tools` clears session tool/exact-path and saved location approvals and turns off allow-all.
 
@@ -137,7 +139,7 @@ Three choices when Copilot wants to use a tool:
 /allow-all on|off|show
 ```
 
-> `--assisted-approval` needs no experimental opt-in; explicit disable/policy can block it. Probabilistic judge, **not a security boundary**.
+> `--assisted-approval` is for non-interactive runs and needs no experimental opt-in. `COPILOT_ASSISTED_APPROVAL` is prompt-mode only. Probabilistic judge, **not a security boundary**.
 
 ---
 
@@ -163,7 +165,7 @@ copilot -p "Analyze project" \
 for strict read/search analysis remove shell tools or enforce OS restrictions.
 
 Allow rules do not force tool selection (`glob` may replace `ls`).
-Verify tool traces and files, not exit codes. A new repo has no `git log` history.
+Check files, not exit codes: an unapproved `-p` write is denied yet exits `0`. A new repo has no `git log` history.
 
 ---
 
@@ -200,12 +202,14 @@ copilot --add-dir ~/other-project
 copilot --allow-all-paths
 copilot --disallow-temp-dir
 
-# Strip named shell/MCP env vars and mask some outputs (not leak prevention)
+# Strip named shell/MCP env vars and redact their values from output
 copilot --secret-env-vars=MY_API_KEY
 
-# Fully autonomous (no questions)
-copilot --no-ask-user --allow-all
+# Disable the question form; replies can still ask questions
+copilot --no-ask-user --allow-all-tools
 ```
+
+`--allow-all-tools` approves tools only; `--allow-all` also grants paths and URLs.
 
 ---
 
@@ -225,7 +229,9 @@ A **third layer** on top of tool and path permissions
 
 ```
 /sandbox            # status / policy dialog
-/sandbox enable
+/sandbox enable           # saves for new sessions
+/sandbox enable session   # this session only
+/sandbox policy
 /sandbox disable
 ```
 
@@ -240,9 +246,9 @@ Shell commands run inside an OS-level sandbox — restricted **filesystem**, **n
 - Configured under `sandbox.*` in `~/.copilot/settings.json`
 - Credentials use sentinels and approved-host HTTPS-header substitution, not arbitrary secret protection
 - Exported environment credentials can still be inherited; strip sensitive values with `--secret-env-vars`
-- Only local stdio MCP/LSP processes can be sandboxed; remote HTTP/SSE MCP servers are never sandboxed
+- Local stdio MCP/LSP processes can be sandboxed; remote MCP connections follow host rules when MCP sandboxing is on
 
-> Linux needs network/user namespaces and helpers beyond `bwrap`. Docker alone is not proof. Managed bypass may be allowed or forbidden; bypass exposes host credentials. See `copilot help sandbox` and `copilot sandbox ca --help`.
+> Linux needs `bwrap` plus unprivileged user namespaces for a non-root user (Ubuntu AppArmor can block them); the default network-enabled policy also needs `slirp4netns`. The workshop Docker container cannot run the sandbox. `/sandbox enable session` checks only for `bwrap`; see `copilot help sandbox`.
 
 ---
 
@@ -284,7 +290,6 @@ copilot --sync-session=off -p "Review this diff: $(git diff)" \
   --available-tools view,glob,grep --deny-tool write
 ```
 
-**Removal candidate (inactive):** `git diff | copilot -p "Review..."`.
 Piped stdin is not a substitute for including the diff in an explicit prompt.
 
 An exit code of zero or “no issues” is not proof that the diff was reviewed.

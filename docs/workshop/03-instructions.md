@@ -69,7 +69,7 @@ From the shell, `copilot instruction list --json` inventories discovered sources
 
 ### Instruction File Consolidation
 
-> Instruction files with `applyTo` frontmatter are consolidated into a single table display in `/instructions` output. This reduces context usage by grouping path-specific instructions together instead of listing them individually.
+> Instruction files with `applyTo` frontmatter are consolidated into a single table of paths and patterns in the session context. Copilot reads a file's full content only when a task touches matching files, which reduces context usage. `/instructions` still lists each file so you can toggle it individually.
 
 ### Duplicate Instruction File Deduplication
 
@@ -406,7 +406,7 @@ Different instructions apply based on file type.
    Create a schema change to add a comments table
    ```
 
-4. Compare with root directory behavior:
+4. Exit with `/exit`, then compare with root directory behavior:
    ```bash
    cd ../..
    copilot
@@ -416,7 +416,8 @@ Different instructions apply based on file type.
    ```
 
 **Expected Outcome:**
-The database directory uses specialized database agent behavior.
+The database directory uses specialized database agent behavior. From the root, Copilot may also
+read `src/database/AGENTS.md` when the task touches that directory, so both answers can follow its rules.
 
 ### Exercise 5: Commit Convention Enforcement
 
@@ -506,7 +507,7 @@ permissions or guarantee that every suggestion complies.
 - ✅ `--no-custom-instructions` disables all instruction file loading
 - ✅ `COPILOT_CUSTOM_INSTRUCTIONS_DIRS` adds extra instruction search paths
 - ✅ `applyTo` accepts both string and array formats
-- ✅ `applyTo` instruction files consolidated into table for reduced context usage
+- ✅ `applyTo` instruction files consolidated into a context table and read on demand
 - ✅ Duplicate instruction files are automatically deduplicated
 
 ## Next Steps

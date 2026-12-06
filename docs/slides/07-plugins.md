@@ -2,8 +2,8 @@
 marp: true
 theme: default
 paginate: true
-backgroundColor: #ffffff
-color: #242424
+backgroundColor: '#ffffff'
+color: '#242424'
 style: |
  section {
  font-family: 'Segoe UI', system-ui, sans-serif;
@@ -139,6 +139,11 @@ copilot plugin install https://github.com/owner/my-plugin.git
 
 > Audit plugin source and permission needs before installing
 
+Direct installs (repos, URLs, local paths) print a warning recommending
+`plugin@marketplace`; use `--plugin-dir` for plugins under development.
+
+Verified plugins: copy GitHub's `--from-github` command with `--descriptor-digest` and `--bundle-digest`; the CLI verifies, shows, and confirms the files.
+
 **WorkIQ:** searches Microsoft 365 mail, meetings, documents, Teams, and people.
 Requires a work account, tenant consent, browser authentication, and EULA review.
 Its runtime needs vendor/data-handling review, not just source review.
@@ -197,8 +202,10 @@ copilot skill disable my-skill
 > `/plugin` opens the interactive plugin dashboard;
 > `/env` shows every loaded kind at once
 > A missing-manifest warning means the named directory did not load.
-> Mounted MCP/LSP components can be absent from shell inventories;
-> inspect the session and dispatch them. Installed components appear in those listings.
+> Mounted components appear in shell inventories with
+> `copilot --plugin-dir DIR mcp list` (flag before subcommand);
+> confirm they work by dispatching them in a session.
+> Built-in `computer-use` / `browser-use` plugins list as `[disabled]`.
 
 ---
 
@@ -207,19 +214,21 @@ copilot skill disable my-skill
 Supported examples: `@modelcontextprotocol/server-filesystem`,
 `@modelcontextprotocol/server-memory`, and `@playwright/mcp` (browser prerequisites apply).
 
-**Removal candidates retained, do not install:** `@modelcontextprotocol/server-postgres` (not supported, no fixture) and `@anthropic/mcp-server-puppeteer` (nonexistent).
+Do not install `@modelcontextprotocol/server-postgres` (not supported, no fixture) or `@anthropic/mcp-server-puppeteer` (nonexistent).
 
 ---
 
 ## A Real Local Plugin Bundle
 
-Exercise 5 creates `plugin.json`, `.mcp.json`, and `index.js`:
+Exercise 5 creates `plugin.json`, `mcp.json`, and `index.js`:
 
 ```json
-{"name":"my-tools","description":"Workshop timestamp tools","mcpServers":".mcp.json"}
+{"name":"my-tools","description":"Workshop timestamp tools","mcpServers":"mcp.json"}
 ```
 
 Use `${PLUGIN_ROOT}/index.js` in the MCP component and install SDK plus `zod`.
+Avoid `.mcp.json` as the component name: in a trusted folder it is also read as
+workspace MCP config, where `${PLUGIN_ROOT}` does not resolve.
 
 ```bash
 copilot --plugin-dir "$PWD"
@@ -230,7 +239,7 @@ Dispatch `get-timestamp`; fresh unattended calls can need tool approval.
 Paths are relative to the plugin root. Keep complete skill resources/scripts.
 Use advertised agent IDs such as `my-tools:reader`; inspect actual tools/model fallback.
 LSP needs its executable and workspace language dependencies; verify a real response.
-**Removal candidate:** remote `requestInit.headers` nesting is unsupported;
+Remote `requestInit.headers` nesting is unsupported;
 use explicit `type: http` and top-level `headers`.
 `enabledPlugins` / `extraKnownMarketplaces` are maps;
 `strictKnownMarketplaces` is a managed allowlist array.
@@ -248,8 +257,8 @@ Before installing any plugin:
 - Clear permission requirements
 
 ```bash
-# Restrict model tool calls; use the MCP server name
-copilot --allow-tool 'my-tools' --deny-tool 'shell(rm)'
+# Load Exercise 5's plugin; use the MCP server name
+copilot --plugin-dir "$PWD" --allow-tool 'my-tools' --deny-tool 'shell(rm)'
 ```
 
 Tool approval and path access are separate; reviewed external scripts can need
@@ -268,7 +277,7 @@ Tool approval and path access are separate; reviewed external scripts can need
 
 Root aliases point to the loaded plugin directory.
 Hooks receive `COPILOT_PLUGIN_DATA` / `CLAUDE_PLUGIN_DATA` and project aliases.
-Do not assume bare `PLUGIN_DATA` or hook variables exist in MCP subprocesses.
+Do not assume bare `PLUGIN_DATA` in hooks or that hook variables exist in MCP subprocesses.
 Variable and component-path rules depend on the manifest format.
 
 Catalog entries can point to other repos: inspect `.claude-plugin/marketplace.json`.
@@ -284,8 +293,8 @@ Open **Module 7** in `docs/workshop/07-plugins.md`
 
 - **Exercise 1** — Explore official plugins
 - **Exercise 2** — Explore work-iq-mcp
-- **Exercise 3** — Retained redundant MCP comparison (removal candidate)
-- **Exercise 4** — Inactive database design; removal candidate pending maintained server/fixture
+- **Exercise 3** — Install a community MCP server (no API key)
+- **Exercise 4** — Inactive database design example
 - **Exercise 5** — Create and load an actual manifest + MCP bundle
 - **Exercise 6** — Plugin security review
 - **Exercise 7** — Plugin discovery

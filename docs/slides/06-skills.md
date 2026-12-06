@@ -2,8 +2,8 @@
 marp: true
 theme: default
 paginate: true
-backgroundColor: #ffffff
-color: #242424
+backgroundColor: '#ffffff'
+color: '#242424'
 style: |
   section {
     font-family: 'Segoe UI', system-ui, sans-serif;
@@ -122,13 +122,14 @@ Client-specific frontmatter support can differ across agents.
 
 ## Built-in Skills
 
-Three skills ship with the CLI and need **no configuration**:
+Four skills ship with the CLI and need **no configuration**:
 
 | Skill | What it does |
 |-------|--------------|
 | `customize-cloud-agent` | Configure the Copilot cloud agent environment — `copilot-setup-steps.yml`, preinstalled tools, runners, settings |
 | `discover-resources` | Find a public MCP server or skill for an unavailable capability — database access, PDF reports, cloud costs, diagrams |
 | `github-pr-media` | Upload images/video to GitHub's user attachments API and embed them in a PR description or comment |
+| `pr-stack` | Manage stacks of dependent pull requests — create, split, restack, rebase, or merge them |
 
 ```bash
 copilot skill list                  # grouped by source
@@ -170,8 +171,8 @@ copilot skill remove ./skills-directory
 | `.github/skills/` | This project | Project-specific skills |
 | `.agents/skills/` | This project | Shared agent-skill layout |
 | `.claude/skills/` | This project | Cross-client skill layout |
-| `~/.copilot/skills/` | All projects | Personal workflow skills |
-| `~/.agents/skills/` | All projects | Personal shared skills |
+| `~/.copilot/skills/` | All projects | Personal workflow skills (`$COPILOT_HOME/skills/` when set) |
+| `~/.agents/skills/` | All projects | Personal shared skills (not searched when `COPILOT_HOME` is set) |
 | Custom directories | Registered with `copilot skill add <directory>` | Shared/custom layouts |
 | Plugins | Plugin scope | Bundled skills |
 

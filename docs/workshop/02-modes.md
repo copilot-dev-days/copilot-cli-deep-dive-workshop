@@ -61,6 +61,13 @@ copilot -p "list all TODO comments" --output-format json
 copilot -p "What is 2+2?" -s
 ```
 
+For a one-shot decision instead of the agent loop, opt in with `DECISIONS_API` in `COPILOT_CLI_ENABLED_FEATURE_FLAGS` and supply `-p`. Choose `boolean`, or use `choice` with two to ten `--choice` values. A refusal exits nonzero.
+
+```bash
+COPILOT_CLI_ENABLED_FEATURE_FLAGS=DECISIONS_API copilot -p "Is this a bug report?" --decision boolean --output-format json
+COPILOT_CLI_ENABLED_FEATURE_FLAGS=DECISIONS_API copilot -p "Classify: the app crashes on startup" --decision choice --choice bug --choice feature
+```
+
 ### Delegate Mode
 
 The `/delegate` command hands off work to GitHub's cloud-based Copilot coding agent. Use it for:
@@ -107,10 +114,11 @@ Slash commands are prefixed with `/` and provide quick access to CLI features wi
 | **Sharing** | `/share`, `/share html`, `/feedback`, `/copy` | Export sessions, copy responses, and submit feedback |
 | **Account** | `/login`, `/logout`, `/user` | Authentication and user management |
 | **IDE** | `/ide` | Connect to IDE workspace |
-| **System** | `/help`, `/changelog`, `/exit`, `/init`, `/tasks`, `/lsp`, `/update`, `/restart`, `/version`, `/voice`, `/vim`, `/computer`, `/chronicle`, `/search`, `/keep-alive`, `/limits`, `/diagnose`, `/collect-debug-logs`, `/app` | General utilities and productivity |
+| **System** | `/help`, `/exit`, `/init`, `/tasks`, `/lsp`, `/update`, `/restart`, `/version`, `/voice`, `/vim`, `/computer`, `/chronicle`, `/search`, `/keep-alive`, `/limits`, `/diagnose`, `/collect-debug-logs`, `/app` | General utilities and productivity |
 
 > [!NOTE]
-> `copilot help commands` does not list every command. The scheduling commands `/after` and `/every` are absent from that listing even though they work in a session, so treat `/help` inside the CLI as the authoritative list.
+> Use `copilot help commands` or in-session `/help` to discover commands, including `/after` and `/every`.
+> In a session, enter either command without arguments to list schedules. Select an entry with the arrow keys and press `x` to delete it; press `Esc` to leave the list. Schedules fire only while their session is running.
 
 #### Keyboard Shortcuts
 
@@ -121,7 +129,7 @@ In addition to slash commands, Copilot CLI supports keyboard shortcuts:
 | `@` | Mention files — include file contents in context |
 | `#` | Reference GitHub issues, PRs, and discussions |
 | `!` / `$` | `!` runs a shell command directly; `$` hands off to an interactive shell |
-| `Esc` | Cancel the current operation |
+| `Esc` | Preview the action of a second Esc; in a permission prompt, reject and stop the turn |
 | `Double-Esc` | Context-dependent interrupt/recall/rewind behavior; use `/rewind` for an explicit restore picker |
 | `ctrl+x → /` | Run a slash command |
 | `ctrl+c` | Cancel operation / clear input / exit |
@@ -146,17 +154,17 @@ In addition to slash commands, Copilot CLI supports keyboard shortcuts:
 | `Home` / `End` | Navigate within visual line; jump to top/bottom of scroll buffer |
 | `ctrl+Home` / `ctrl+End` | Jump to text boundaries |
 | `Shift+Tab` | Cycle through modes — (chat) → (plan) → (autopilot) |
-| `Shift+Enter` | Insert newline in prompt (requires kitty keyboard protocol) |
+| `Shift+Enter` / `Alt+Enter` / `Ctrl+J` | Insert a newline; `Ctrl+J` works in every terminal |
 | `Page Up` / `Page Down` | Scroll |
 | `Double-click` | Select word |
 | `Triple-click` | Select line |
 
 > [!WARNING]
 > Some keyboard shortcuts require specific terminal capabilities:
-> - **Shift+Enter** for newlines requires terminals with kitty keyboard protocol support
+> - If **Shift+Enter** sends the prompt, use `/terminal-setup` on supported terminals, or use `Alt+Enter` or `Ctrl+J` for a newline
 > - **Ctrl+Z** suspend/resume works on Unix platforms only
 > - External editing uses `$COPILOT_EDITOR`, `$VISUAL`, or `$EDITOR`; shortcut handling depends on terminal/TTY configuration. Prefer `/help` and displayed UI bindings when a shortcut differs.
-> - `Ctrl+Q` queues current input while work runs; `Ctrl+X` then `h` hides the sidebar.
+> - `Ctrl+Q` queues current input while work runs; `Ctrl+X` then `h` hides the sidebar; `Ctrl+X` then `r` switches between the focused timeline and the raw chronological transcript.
 > - Use `--screen-reader` to enable screen reader optimizations for accessible output
 
 #### Branch Indicator
@@ -184,7 +192,7 @@ Some commands are covered in depth in later modules (`/mcp` in Module 5, `/skill
 | `/init` | Initialize Copilot instructions and agentic features for a repository |
 | `/tasks` | View and manage background tasks (subagents, shell sessions) |
 | `/rename <name>` | Rename the current session for easy identification; omit name to auto-generate from conversation history |
-| `/settings theme <value>` | Set the color theme (`default`, `github`, `dim`, `high-contrast`, `colorblind`); `/theme` with no argument opens the theme picker |
+| `/settings theme <value>` | Set the color theme (`default`, `github`, `dim`, `high-contrast`, `colorblind`); `/theme` or `/settings theme` with no value opens the live-preview theme picker. `/settings` and `/config` open the same settings dashboard |
 | `/statusline` | Configure which items appear in the status line (for example `quota` and `ai-used`) |
 | `/terminal-setup` | Configure terminal for multiline input support (shift+enter) |
 | `/lsp` | Manage language server configuration — view and configure Language Server Protocol servers |
@@ -197,7 +205,7 @@ Some commands are covered in depth in later modules (`/mcp` in Module 5, `/skill
 | `/restart` | Hot restart the CLI while preserving your session |
 | `/version` | Display CLI version and check for updates |
 | `/voice` | Manage voice mode — dictation transcription via Foundry Local |
-| `/rewind` (alias `/undo`) | Pick an earlier turn, then restore conversation only or conversation plus Copilot's changed files; protects files subsequently edited by you |
+| `/rewind` (alias `/undo`) | Pick an earlier turn; restore conversation only or, when file tracking was enabled at session start, also eligible Copilot-changed files; later user edits are skipped |
 | `/fork [name]` | Fork the current session into a new session, optionally with a name; `/fork worktree` forks into a new worktree based on the current branch |
 | `/worktree` | Create a new git worktree from your configured base ref and switch into it, leaving uncommitted changes behind (`/new worktree` for an empty session) |
 | `/move [branch-or-task]` | Move your uncommitted changes into a new git worktree and switch into it; omit the argument to auto-name it |
@@ -206,7 +214,6 @@ Some commands are covered in depth in later modules (`/mcp` in Module 5, `/skill
 | `/collect-debug-logs` | Collect debug logs to a local `.tgz` file or a secret GitHub gist |
 | `/refine` | Rewrite a rough, stream-of-consciousness prompt into a clear one for review (`ctrl+x → /` then `/refine` cleans up your current input) |
 | `/permissions [manual\|assisted\|allow-all\|show]` | Switch between permission modes, or show the current permission status |
-| `/changelog [summarize]` | **Removal candidate (scope only):** retained command inventory entry; not required for the exercises |
 | `/new [prompt]` | Start a fresh conversation (keeps old session backgrounded); optionally provide a first message |
 | `/clear [prompt]` | Abandon the current session entirely; optionally provide a first message for the new session |
 | `/allow-all [on\|off\|show]` | Enable, disable, or check allow-all (YOLO) mode |
@@ -224,13 +231,11 @@ Some commands are covered in depth in later modules (`/mcp` in Module 5, `/skill
 
 Many commands accept a shorter or more familiar alias. Both forms behave identically:
 
-The `/changelog` and `/release-notes` inventory entries are retained as scope-removal candidates, not required learning steps.
-
 | Command | Alias | Command | Alias |
 | --- | --- | --- | --- |
 | `/allow-all` | `/yolo` | `/resume` | `/continue` |
 | `/ask` | `/btw` | `/rewind` | `/undo` |
-| `/changelog` | `/release-notes` | `/search` | `/find` |
+| `/search` | `/find` | — | — |
 | `/clear` | `/reset` | `/session` | `/sessions` |
 | `/cwd` | `/cd` | `/settings` | `/config` |
 | `/every` | `/loop` | `/share` | `/export` |
@@ -269,7 +274,7 @@ Manage limits from inside a session:
 | --- | --- |
 | `/ask [prompt]` | Ask a quick question without affecting conversation history — response is not added to context |
 | `/env` | Show loaded environment details — lists active instructions, MCP servers, skills, agents, hooks, plugins, LSPs, and extensions |
-| `/remote` | Start or manage a remote control session |
+| `/remote` | Show remote status; `/remote on` enables control when incoming connections are configured |
 | `/diff`, `/agent`, `/feedback`, `/ide` | These commands work while the agent is running — no need to wait for completion |
 
 #### Startup Flags
@@ -291,7 +296,7 @@ Manage limits from inside a session:
 | `--max-autopilot-continues <count>` | Maximum number of continuation messages in autopilot mode (default: 5) |
 | `--experimental` / `--no-experimental` | Enable or disable experimental features |
 | `--connect[=sessionId]` | Connect directly to a remote session (optionally specify session ID or task ID) |
-| `--remote` | Enable remote control of your session from GitHub web and mobile |
+| `--remote` | Start with remote control enabled (not listed in `copilot --help`; `/remote on` does the same inside a session) |
 | `--enable-reasoning-summaries` | Request reasoning summaries for OpenAI models |
 | `--acp` | Start as an Agent Client Protocol server |
 
@@ -330,14 +335,17 @@ The security review focuses on high-confidence security findings rather than gen
 
 > `/research` is advertised by help; use `/help` to check account availability. `/chronicle` is marked experimental. Whether Research needs any account-specific opt-in requires runtime validation; do not impose an experimental prerequisite without evidence.
 
-> **Remote control** lets you observe and control sessions remotely. Use the `--remote` flag or `/remote` command to start a remote control session, allowing another Copilot CLI instance to connect.
+> **Remote control** lets you observe and control sessions from GitHub web or mobile. Configure incoming connections in `/environments`, then use `/remote on`; `/remote` shows status and `/remote off` stops control.
 
-> **Tip:** Run `copilot help commands` from your shell to see the full interactive command list without starting a session. A few commands are not included in that listing — the scheduling commands `/after` and `/every` are the notable ones, so use `/help` inside a session to confirm what is available.
+> **Tip:** Run `copilot help commands` from your shell to see the interactive command list, including `/after` and `/every`, without starting a session.
 
 ## Hands-On Exercises
 
 > [!NOTE]
 > **Authentication Required:** You must authenticate before running these exercises. Complete Module 1 (authentication setup) or set one of these environment variables: `GITHUB_TOKEN`, `GH_TOKEN`, or `COPILOT_GITHUB_TOKEN`.
+
+> [!TIP]
+> If `/exit` closes only the current session because another session is still live in the sidebar, press `Ctrl+D` at an empty prompt to quit the CLI.
 
 ### Exercise 1: Discovering Slash Commands
 
@@ -361,6 +369,8 @@ The security review focuses on high-confidence security findings rather than gen
  ```
  /theme
  ```
+
+ Dismiss the picker or select a theme before entering the next command.
 
 5. Apply a theme by name:
  ```
@@ -400,7 +410,7 @@ You can discover and navigate the full set of slash commands using `/help`.
  /plan Build a simple REST API with Express.js that has CRUD endpoints for a todo list
  ```
 
-3. Copilot creates a structured plan. Review it before proceeding.
+3. Copilot may ask clarifying questions, then shows a **Plan Ready for Review** dialog. Review the plan, then either accept it or exit to interactive mode without running it. If Copilot starts implementing right away, skip step 4.
 
 4. Ask Copilot to implement the plan:
  ```
@@ -452,6 +462,8 @@ You can use `/plan` for structured implementation, `/diff` to review changes, an
  /session
  ```
 
+ If the session picker opens, dismiss it with `Esc` before entering the next command.
+
 6. View background tasks (if any):
  ```
  /tasks
@@ -461,6 +473,8 @@ You can use `/plan` for structured implementation, `/diff` to review changes, an
  ```
  /terminal-setup
  ```
+
+ In terminals other than VS Code, Cursor, Windsurf, and Windows Terminal, it reports that no supported terminal was detected; use `Alt+Enter` or `Ctrl+J` for newlines instead.
 
 8. Exit with `/exit`.
 
@@ -527,8 +541,10 @@ A Python script evolves through multiple iterations with your guidance.
 
 3. In `/permissions manual`, reads may run without prompting. If Copilot requests an unapproved shell operation, inspect the displayed command rule. Options include:
  - **Yes** - Allow this time only
- - **Yes, and approve TOOL for the rest of the session** - Session-wide approval
+ - **Yes, and don't ask again for `COMMAND` in this repo** - Saved approval for that command in this repository, reused in later sessions until `/reset-allowed-tools`
  - **No, and tell Copilot what to do differently** - Deny and redirect
+
+ Some commands, such as running a script with an interpreter, offer only **Yes** and **No**.
 
 4. If prompted, select **Yes** to allow once; otherwise note the tool and effective permissions.
 
@@ -542,7 +558,7 @@ A Python script evolves through multiple iterations with your guidance.
 
 6. Inspect whether this read is auto-approved or prompts; do not expect a prompt for every read.
 
-7. If prompted, approve the displayed command family for the session, not an assumed blanket shell permission.
+7. If prompted, try **Yes, and don't ask again** to save the approval for this command in this repo.
 
 8. Ask another command:
  ```
@@ -551,8 +567,10 @@ A Python script evolves through multiple iterations with your guidance.
 
 9. Compare the actual rule used. Approving `cat` does not approve `wc` or unrelated commands.
 
+10. Exit with `/exit`.
+
 **Expected Outcome:**
-You understand the difference between one-time and session-wide tool approval.
+You understand the difference between one-time approval and a saved per-repository command approval.
 
 ### Exercise 6: Programmatic Mode
 
@@ -576,7 +594,10 @@ You understand the difference between one-time and session-wide tool approval.
  copilot -p "Add a 'Getting Started' section to README.md" --allow-tool 'write'
  ```
 
-4. Combine multiple tool permissions:
+ > [!IMPORTANT]
+ > Programmatic mode cannot ask for approval. Without `--allow-tool 'write'`, the edit is denied, the README stays unchanged, and the command still exits `0`. Run `cat README.md` to confirm the new section.
+
+4. Allow a specific shell command:
  ```bash
  copilot -p "Run git status and explain what it means" --allow-tool 'shell(git status)'
  ```
@@ -590,7 +611,7 @@ You understand the difference between one-time and session-wide tool approval.
  ```
 
  > [!TIP]
- > Piped input is ignored when `-p` supplies a prompt. Here, quoted command substitution includes the file content in the prompt. Refer to "this content" or "this file" rather than "this output".
+ > Piped input is ignored when `-p` supplies a prompt (except with `--decision`, which uses piped stdin as context). Here, quoted command substitution includes the file content in the prompt. Refer to "this content" or "this file" rather than "this output".
 
 **Expected Outcome:**
 Commands execute and exit without entering interactive mode.
@@ -638,7 +659,7 @@ Multiple Copilot operations run sequentially in a script.
 
 **Steps:**
 
-1. Ensure you have a GitHub repository (local work pushed to GitHub).
+1. Ensure you have a GitHub repository (local work pushed to GitHub). A local-only repository, like the one from Exercises 4–7, cannot be delegated.
 
 2. Start interactive mode:
  ```bash
@@ -696,7 +717,7 @@ A draft PR is created and the cloud agent begins working asynchronously.
  copilot -p "Summarize changes since last tag" --allow-tool 'shell(git:*)'
  ```
 
-3. **Delegate for heavy lifting** - Long-running tasks:
+3. **Delegate for heavy lifting** - Long-running tasks (from a session in a GitHub-hosted repository, as in Exercise 8):
  ```
  /delegate refactor the authentication module to use JWT tokens
  ```
@@ -723,12 +744,12 @@ You can choose the appropriate mode for any task.
 | Option | Behavior | Risk Level |
 | --- | --- | --- |
 | Yes | Allow this one time | Low - Full control |
-| Yes, for session | Allow all similar for session | Medium - Review first use |
+| Yes, and don't ask again … in this repo | Save approval for that command (or file operations) in this repository; later sessions there reuse it until `/reset-allowed-tools` | Medium - Review first use |
 | No | Deny and redirect | None - Maximum safety |
 
 ### Dangerous Commands to Watch
 
-⚠️ **Be careful approving session-wide permissions for:**
+⚠️ **Be careful saving repository-wide approvals for:**
 
 - `rm` - File deletion
 - `chmod` - Permission changes
@@ -760,15 +781,15 @@ You can choose the appropriate mode for any task.
 - ✅ `--mode`, `--autopilot`, `--plan` flags start CLI in a specific mode
 - ✅ `/rubber-duck` starts a critique-focused feedback turn inside an interactive session
 - ✅ `--agent rubber-duck` starts a critique-focused interactive session
-- ✅ `/after` and `/every` schedule one-shot and recurring prompts, and are not listed by `copilot help commands`
+- ✅ `/after` and `/every` schedule one-shot and recurring prompts and appear in `copilot help commands`
 - ✅ `/rewind` picks an earlier turn and offers conversation-only or conversation-and-files restoration
 - ✅ `/permissions` switches between `manual`, `assisted`, and `allow-all` permission modes
 - ✅ `/fork` branches the current session into a new one
 - ✅ `/refine` rewrites a rough prompt into a clear one for review
-- ✅ `/settings theme <value>` sets the color theme; `/theme` opens the theme picker
+- ✅ `/settings theme <value>` sets the color theme; `/theme` or `/settings theme` opens the theme picker
 - ✅ `/limits` manages opt-in AI credit limits — a soft cap, minimum 30 credits
 - ✅ Most commands have aliases, such as `/yolo` for `/allow-all` and `/cd` for `/cwd`
-- ✅ `--remote` and `/remote` for remote control sessions
+- ✅ `/remote on` enables remote control when incoming connections are configured; `/remote` shows status
 - ✅ `/diff`, `/agent`, `/feedback`, and `/ide` work while agent is running
 - ✅ `Alt+D` deletes word forward in text input
 - ✅ `ctrl+o` expands recent timeline entries; `ctrl+e` expands all after a conversation starts

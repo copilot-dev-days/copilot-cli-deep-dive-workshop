@@ -88,6 +88,10 @@ copilot plugin uninstall workiq
 
 `copilot plugin update` requires either a plugin name or `--all`; running it with no argument reports a missing plugin name.
 
+Direct installs (GitHub repositories, git URLs, and local paths) print a warning that recommends `plugin@marketplace` installs. Prefer marketplace installs, and use `--plugin-dir` to try a plugin under development without installing it. A direct source must contain a `plugin.json` (at the root, `.plugin/`, `.github/plugin/`, or `.claude-plugin/`); a catalog subdirectory without one, such as `plugins/spark`, installs only through its marketplace.
+
+For a verified plugin, copy the install command from GitHub. It uses `--from-github <resource@revision>` with `--descriptor-digest` and `--bundle-digest`; the CLI verifies the exact files, shows them for review, and asks for confirmation before installing.
+
 ### Inspecting Resources Across Kinds
 
 Plugins are one of several kinds of configuration the CLI loads. Each kind has its own
@@ -95,9 +99,13 @@ shell inventory command, and `copilot plugins` is simply an
 alias for `copilot plugin`:
 
 ```bash
-# Installed plugins (plus anything mounted with --plugin-dir)
+# Installed and built-in plugins
 copilot plugin list
 copilot plugin list --json
+
+# Include a development mount: --plugin-dir goes before the subcommand
+copilot --plugin-dir ./my-plugin plugin list
+copilot --plugin-dir ./my-plugin mcp list
 
 # MCP servers from user config, workspace config, and plugins
 copilot mcp list
@@ -136,10 +144,9 @@ Inside a session, `/plugin` opens the interactive plugin dashboard and `/env` pr
 loaded environment across every kind at once — instructions, MCP servers, skills, agents,
 hooks, plugins, LSP servers, and extensions.
 
-Shell inventories are not a substitute for session validation. A `--plugin-dir` mount can
-appear in plugin and skill listings while its MCP and LSP components are absent from
-the corresponding shell listings. Inspect the session and dispatch a component before
-concluding that it is unavailable. Installed plugins contribute to MCP and LSP shell listings.
+A `--plugin-dir` mount appears in shell listings only when the flag precedes the
+subcommand. To confirm a component actually works, inspect it in a session with `/env`
+and invoke one of its tools.
 
 ### Plugin Sources
 
@@ -253,12 +260,13 @@ You understand the available plugins and their purposes.
 
  > [!NOTE]
  > Plugins installed with `/plugin install` or `copilot plugin install` provide their bundled skills, agents, hooks, MCP servers, and language servers to Copilot CLI.
+ > Installation works with any account; querying WorkIQ requires a Microsoft 365 work account.
 
  Or install standalone via npm:
  ```bash
  npm install -g @microsoft/workiq
  workiq accept-eula
- workiq mcp # starts the MCP server
+ workiq mcp # starts the MCP server; press Ctrl+C to stop it
  ```
 
 4. Review the admin setup guide:
@@ -286,7 +294,7 @@ You understand enterprise integration capabilities.
 
 **Goal:** Install and configure an MCP server that requires no API key.
 
-> **Removal candidate (redundant exercise):** This is an MCP integration, not a plugin installation, and overlaps Module 5. Retained for comparison; use Exercise 5 for an actual plugin bundle. Merge the shown `mcpServers` entry into existing configuration, never replace the whole file.
+> This is an MCP integration, not a plugin installation, and overlaps Module 5; use Exercise 5 for an actual plugin bundle. Merge the shown `mcpServers` entry into existing configuration, never replace the whole file.
 
 **Steps:**
 
@@ -338,7 +346,7 @@ Filesystem access capability added via MCP server — no API key required.
 
 **Goal:** Add database query capabilities.
 
-> **Removal candidate:** The PostgreSQL package below is not supported and no database fixture is supplied. This exercise is retained as an **inactive MCP design example**, not executable instructions. Do not install it or use a production database. Select a maintained administrator-approved server and disposable fixture before runtime integration.
+> The PostgreSQL package below is not supported and no database fixture is supplied. This is an **inactive MCP design example**, not executable instructions. Do not install it or use a production database. Select a maintained administrator-approved server and disposable fixture before runtime integration.
 
 **Steps:**
 
@@ -349,7 +357,7 @@ Filesystem access capability added via MCP server — no API key required.
 
 2. Retained schema illustration — **do not apply**; connection strings in arguments can expose credentials:
 
- Add to `~/.copilot/mcp-config.json`:
+ Illustrative entry:
  ```json
  {
  "mcpServers": {
@@ -363,7 +371,7 @@ Filesystem access capability added via MCP server — no API key required.
  ```
 
  > [!NOTE]
- > The connection string is passed as an argument, not as an environment variable. Replace the URL with your actual database connection string.
+ > The connection string is passed as an argument, not as an environment variable.
 
 3. After a maintained integration and disposable fixture are supplied, the intended queries are:
  ```text
@@ -449,11 +457,11 @@ You understand the intended database integration; runtime completion is blocked 
  {
    "name": "my-tools",
    "description": "Workshop timestamp tools",
-   "mcpServers": ".mcp.json"
+   "mcpServers": "mcp.json"
  }
  ```
 
- Create `.mcp.json` **inside this plugin**, not in personal configuration:
+ Create `mcp.json` **inside this plugin**, not in personal configuration. Avoid the name `.mcp.json`: Copilot also reads `.mcp.json` in a trusted folder as workspace MCP configuration, where `${PLUGIN_ROOT}` does not resolve.
  ```json
  {
  "mcpServers": {
@@ -543,10 +551,12 @@ Custom plugin provides new capabilities to Copilot.
  copilot
  ```
 
-5. Restrict model tool calls with deny rules. Use the **MCP server name**, not
- necessarily the plugin name, in the allow rule:
+5. Restrict model tool calls with deny rules. Exit the session, load the Exercise 5
+ plugin again, and use the **MCP server name**, not necessarily the plugin name,
+ in the allow rule:
  ```bash
- copilot --allow-tool 'my-tools' --deny-tool 'shell(rm)'
+ cd ~/copilot-plugins/my-tools
+ copilot --plugin-dir "$PWD" --allow-tool 'my-tools' --deny-tool 'shell(rm)'
  ```
 
  Tool approval does not grant access to every filesystem path. A reviewed skill
@@ -578,7 +588,7 @@ You can evaluate and securely configure plugins.
  - GitHub topics: `copilot-plugin`, `mcp-server`
  - Awesome lists: `awesome-mcp`, `awesome-copilot`
 
-4. Evaluate a plugin:
+4. Evaluate a plugin (replace `owner/plugin-repo` with a real repository):
  ```bash
  # Stars and activity
  gh repo view owner/plugin-repo
@@ -609,6 +619,7 @@ You can find, evaluate, and contribute to the plugin ecosystem.
  copilot plugin list
  ```
  `copilot plugins` is an alias for the same command, so either spelling works.
+ The listing also shows built-in plugins such as `computer-use` and `browser-use`, which are listed as `[disabled]` by default.
 
  > A `[plugin-dir]` warning about a directory with no `plugin.json` or `SKILL.md`
  > means that directory did not contribute a plugin. Check the named path;
@@ -723,7 +734,7 @@ This describes an MCP component referenced by `plugin.json`, not a standalone pl
 
 ### Remote Plugin Format (MCP Component)
 
-**Removal candidate:** The original `requestInit` nesting is not the supported MCP schema. Retained inactive fragment — **do not apply**:
+The `requestInit` nesting below is not the supported MCP schema. Do not apply this fragment:
 ```text
 "requestInit": {"headers": {"Authorization": "Bearer ${TOKEN}"}}
 ```
@@ -748,10 +759,10 @@ Use explicit transport `type` and top-level `headers` alongside `url`:
 | Plugin | Package | Purpose |
 |--------|---------|---------|
 | Filesystem | `@modelcontextprotocol/server-filesystem` | File operations |
-| PostgreSQL | **Removal candidate:** `@modelcontextprotocol/server-postgres` | Not supported; exercise requires a reviewed server and fixture |
+| PostgreSQL | `@modelcontextprotocol/server-postgres` | Not supported; exercise requires a reviewed server and fixture |
 | GitHub | Built-in | GitHub integration |
 | Memory | `@modelcontextprotocol/server-memory` | Persistence |
-| Puppeteer | **Removal candidate:** `@anthropic/mcp-server-puppeteer` | Package does not exist; use supported `@playwright/mcp` instead |
+| Puppeteer | `@anthropic/mcp-server-puppeteer` | Package does not exist; use supported `@playwright/mcp` instead |
 
 Supported browser component: `copilot mcp add playwright -- npx -y @playwright/mcp`. Follow [Playwright MCP setup](https://github.com/microsoft/playwright-mcp) for browser prerequisites; package availability does not prove local browser startup.
 

@@ -2,8 +2,8 @@
 marp: true
 theme: default
 paginate: true
-backgroundColor: #ffffff
-color: #242424
+backgroundColor: '#ffffff'
+color: '#242424'
 style: |
   section {
     font-family: 'Segoe UI', system-ui, sans-serif;
@@ -123,7 +123,7 @@ Shell `config` reads inspect a settings file, not the environment-resolved activ
 |--------|---------|-------------|
 | `model` | (varies) | AI model |
 | `defaultMode` | `"interactive"` | Mode new sessions start in |
-| `defaultPermissionMode` | `"manual"` | Permission mode new sessions start in |
+| `defaultPermissionMode` | `"manual"` unless eligible org targets Assisted | Permission mode new sessions start in |
 | `bannerStyle` | `"mona"` | Banner artwork: `mona` or `classic`; ignored when `banner` is `never` |
 | `compactPaste` | `true` | Collapse large pastes |
 | `copyOnSelect` | macOS only | Auto-copy selection |
@@ -173,7 +173,7 @@ Grouped UI/runtime controls include:
 - `permissions.allow`, `.ask`, `.deny` are **managed policy rules**, not personal preferences
 - `sandbox.*` controls filesystem/network policy, local MCP/LSP isolation,
   bypass, and `git` / `gh` sentinel masking with approved-host HTTPS headers
-- `voice.enabled` and `voice.selectedModel` configure `/voice`
+- `voice.enabled` and `voice.selectedModel` configure `/voice`, which manages dictation
 - `allowedUrls` / `deniedUrls` and `defaultPermissionMode` set startup policy
 
 > Remote HTTP/SSE MCP servers are outside the command sandbox.
@@ -196,7 +196,7 @@ Grouped UI/runtime controls include:
 | `COPILOT_OTEL_*` / `OTEL_*` | OpenTelemetry monitoring |
 | `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY` | Network proxy family |
 | `COPILOT_HOOK_*` / `COPILOT_PLUGIN_DIR_ONLY` | Hook/plugin policy |
-| `COPILOT_ASSISTED_APPROVAL` | Env form of `--assisted-approval` |
+| `COPILOT_ASSISTED_APPROVAL` | Prompt mode only; interactive sessions refuse to start while set |
 | `COPILOT_MULTIPLEXER` | Override detected multiplexer: `tmux`, `herdr`, `none` |
 | `COPILOT_INLINE_IMAGES_HERDR` | Override automatic detection; renderer/other restrictions still apply |
 | `PLAIN_DIFF` | Disable rich diffs |
@@ -222,14 +222,14 @@ Codespaces' auto-injected token does not override `/login`; explicit exports do.
 | `--output-format json` | JSONL output for scripting |
 | `--stream on\|off` | Control streaming |
 | `--acp` | Agent Client Protocol server |
-| `--no-ask-user` | Fully autonomous |
+| `--no-ask-user` | Disable question form; replies can still ask |
 | `--max-autopilot-continues` | Limit autopilot rounds |
 | `--secret-env-vars` | Strip named shell/MCP env values; other tool-result routes can still leak |
-| `--no-custom-instructions` | Skip AGENTS.md |
-| `--screen-reader` | Accessibility mode |
+| `--no-custom-instructions` | Disable custom instruction files, including AGENTS.md |
+| `--screen-reader` | Accessibility mode; persists `screenReader: true` |
 | `--plain-diff` | Disable rich diffs |
 | `--sandbox` | Enable sandboxing; host and managed bypass policy apply |
-| `--assisted-approval` | Route approvals via safety judge |
+| `--assisted-approval` | Non-interactive safety judge; not a security boundary |
 | `--context <tier>` | Context window tier |
 | `--log-dir` / `--log-level` | Logging control |
 | `--plugin-dir` | Load local plugin |
@@ -237,13 +237,12 @@ Codespaces' auto-injected token does not override `/login`; explicit exports do.
 | `-n, --name` / `--session-id` | Name or identify a session |
 | `--resume` / `--continue` / `--connect` | Resume or connect |
 | `--remote` / `--sync-session=on\|off` | Live control / read-only history (separate) |
-| `--remote-export` / `--no-remote` | Rejected; history sync and `/remote off` are separate controls |
 | `--allow-tool` / `--deny-tool` / `--allow-url` | Permission rules |
 | `--available-tools` / `--excluded-tools` | Tool visibility |
 | `--additional-mcp-config` / `--enable-all-github-mcp-tools` | MCP startup controls |
 | `--attachment` / `--share` / `--share-gist` | Input and export |
 | `--no-auto-update` | Disable automatic updates |
-| `--extension-sdk-path <directory>` | Override bundled `@github/copilot-sdk` for extensions (invalid path → bundled) |
+| `--extension-sdk-path <directory>` | Override bundled `@microsoft/copilot-sdk` for extensions (invalid path → bundled) |
 | `--no-eager-powershell-resolution` | Disable background PowerShell prompt resolution on Windows |
 
 ---
@@ -315,6 +314,11 @@ Opt-in soft cap on AI credits for a session
 
 ```bash
 copilot --sync-session=off --max-ai-credits 30     # minimum is 30
+```
+
+In a second terminal (keep the session open):
+
+```bash
 copilot --sync-session=off -p "Read README.md with a file tool; summarize only." --usage-output-file ./usage.json
 ```
 
@@ -341,8 +345,17 @@ copilot lsp list --json
 
 `--trust-folder`: one-run configuration admission, not tool/path/URL approval.
 `--auto-tier` selects advertised Auto routing; dynamic skill retrieval persists.
+`autoTier`: `efficiency`, `balance`, `intelligence`, or server-advertised; `fusionTier`: `standard`, `high`, or `max`.
 Stored routing enum values and account-enabled picker choices can differ; verify `/model`.
 `--fleet` accepts `-i`/`-p`/stdin; `--plan --mode autopilot` supports implementation.
+
+---
+
+## Optional Launch Controls
+
+- `--decision boolean|choice` requires `-p` and `DECISIONS_API` in `COPILOT_CLI_ENABLED_FEATURE_FLAGS`; `choice` needs at least two `--choice` values
+- `--blind` requires `--model`, hides model identity and usage, and disables the Sessions sidebar
+- `--extension-preload` loads a trusted absolute `.cjs`/`.mjs` module into every extension process
 
 ---
 
@@ -352,6 +365,8 @@ Stored routing enum values and account-enabled picker choices can differ; verify
 - MCP `--enable-mcp-server` is one-run; `--mcp-github-auth server=origin` approves a destination, never a token
 - Optional hosted environments and JSONL imports need targeted runtime checks
 - BYOK fresh-key commands and vision opt-in depend on the provider
+- Populated `COPILOT_PROVIDERS_CONFIG` beats provider env settings, which beat default `providers.json`
+- `providers.json` stores plaintext credentials; `$KEY` strings are not expanded
 - OpenTelemetry supports environment **and user/managed settings**, including header providers
 - Content capture can export private data; keep it off here
 - `/clear` is not transcript/log/memory/sync erasure

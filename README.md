@@ -1,9 +1,9 @@
 # GitHub Copilot CLI — Deep-Dive Workshop
 
-[![Copilot CLI version](https://img.shields.io/badge/Copilot%20CLI-v1.0.106--6-blue?logo=github)](https://github.com/github/copilot-cli)
+[![Copilot CLI version](https://img.shields.io/badge/Copilot%20CLI-v1.0.121-blue?logo=github)](https://github.com/github/copilot-cli)
 [![APS version](https://img.shields.io/badge/APS-v1.2.1-blue?logo=github)](https://github.com/chris-buckley/agnostic-prompt-standard/releases/tag/v1.2.1)
 
-A **half-day, instructor-led** workshop that takes teams from first install to advanced automation with GitHub Copilot CLI. Covers operating modes, custom instructions, MCP servers, agent skills, plugins, custom agents, hooks, context management, and more — all through hands-on exercises validated against **Copilot CLI v1.0.106-6**.
+A **half-day, instructor-led** workshop that takes teams from first install to advanced automation with GitHub Copilot CLI. Covers operating modes, custom instructions, MCP servers, agent skills, plugins, custom agents, hooks, context management, and more — all through hands-on exercises validated against **Copilot CLI v1.0.121**.
 
 ## What's Inside
 
@@ -85,17 +85,15 @@ To try out the workshop without affecting your local environment, use Docker:
 3. **Inside the container**, install prerequisites:
    ```bash
    # Basic tools
-   apt-get update && apt-get install -y curl git jq gh
-
-   # Install uv (Python package manager)
-   curl -LsSf https://astral.sh/uv/install.sh | sh
-   source $HOME/.local/bin/env
+   apt-get update && apt-get install -y curl git jq gh python3 perl ca-certificates libatomic1
 
    # Install nvm and Node.js LTS
    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/HEAD/install.sh | bash
    source ~/.bashrc
    nvm install --lts
    ```
+
+   Install Copilot CLI using [Module 1](docs/workshop/01-installation.md).
 
 **Useful Docker commands:**
 

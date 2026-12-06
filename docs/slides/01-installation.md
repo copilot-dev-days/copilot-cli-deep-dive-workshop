@@ -2,8 +2,8 @@
 marp: true
 theme: default
 paginate: true
-backgroundColor: #ffffff
-color: #242424
+backgroundColor: '#ffffff'
+color: '#242424'
 style: |
   section {
     font-family: 'Segoe UI', system-ui, sans-serif;
@@ -63,8 +63,10 @@ style: |
 
 - **GitHub account** with Copilot access
   - Free, Pro, Pro+, Business, or Enterprise; plan usage limits apply
+  - Organization members need the Copilot CLI policy enabled by an admin
 - **Terminal access** (macOS, Linux, or Windows)
 - For npm method: **current Node.js LTS** and **npm**
+- Script and nvm examples use Bash and `curl` on macOS/Linux or WSL; WinGet is the native Windows option.
 
 ---
 
@@ -72,7 +74,7 @@ style: |
 
 | Method | Command | Best for |
 |--------|---------|----------|
-| **Script** | `curl -fsSL https://gh.io/copilot-install \| bash` | Quick setup |
+| **Script** | Download, review, then run as in Exercise 1a | Quick setup |
 | npm | `npm install -g @github/copilot` | Node.js devs |
 | Homebrew | `brew install --cask copilot-cli` | macOS/Linux |
 | WinGet | `winget install GitHub.Copilot` | Windows |
@@ -150,13 +152,13 @@ copilot --version
 copilot
 
 # Inside session — test it works
-> What directory am I in?
+❯ What directory am I in?
 
 # See available commands
-> /help
+❯ /help
 
 # Exit
-> /exit
+❯ /exit
 ```
 
 ---
@@ -194,7 +196,8 @@ Do not dump authentication/configuration files in a shared terminal.
 Open **Module 1** in `docs/workshop/01-installation.md`
 
 1. **Exercise 1a/b/c/d** — Install via your preferred method
+   - Review the downloaded installer before running it, or use an existing Node.js installation with npm.
 2. **Exercise 2** — Authenticate with GitHub
-3. **Exercise 3** — Verify first prompt and inspect help/settings; prompts depend on permissions
+3. **Exercise 3** — Verify first prompt and inspect help/settings; prompts depend on permissions.
 
 ⏱️ You have **~12 minutes**

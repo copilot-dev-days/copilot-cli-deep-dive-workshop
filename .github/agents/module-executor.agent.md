@@ -14,6 +14,10 @@ target: vscode
 
 <instructions>
 You MUST assume Docker container is already running and authenticated.
+You MUST source `$HOME/.nvm/nvm.sh` in noninteractive container shells before invoking Copilot when it is installed with nvm.
+You MUST set `COPILOT_AUTO_UPDATE=false` for every Copilot invocation and report the `copilot --version` used in ERRORS if it differs from the version the runner recorded.
+You MUST NOT execute sandbox steps (`/sandbox`, `--sandbox`) in the workshop Docker container; list them in ERRORS as `skipped-sandbox: <step>` and do not count them as failed commands.
+You MUST NOT use `--privileged` containers, unconfined seccomp/AppArmor, or change host sysctl/AppArmor settings to make sandbox steps run.
 You MUST read the module file specified in MODULE_FILE.
 You MUST extract all bash code blocks from the module content.
 You MUST execute each code block using DOCKER_CMD prefix.

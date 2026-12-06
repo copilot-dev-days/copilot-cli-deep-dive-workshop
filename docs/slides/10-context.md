@@ -2,8 +2,8 @@
 marp: true
 theme: default
 paginate: true
-backgroundColor: #ffffff
-color: #242424
+backgroundColor: '#ffffff'
+color: '#242424'
 style: |
  section {
  font-family: 'Segoe UI', system-ui, sans-serif;
@@ -111,7 +111,9 @@ Available models and context windows depend on your subscription and selected mo
 | `@path/to/file` | Include file in prompt | Targeted context |
 | `#<number>` | Include issue/PR/discussion | GitHub context |
 
-Before the first message, `/context` can report that context is not yet available. Send a short message, then check again.
+With Auto, `/context` reports usage as unavailable; pick a specific model with `/model` to see the breakdown.
+
+Compaction compresses active context; it does not erase transcripts, logs, exports, or memory.
 
 ---
 
@@ -119,7 +121,7 @@ Before the first message, `/context` can report that context is not yet availabl
 
 - Type `@` to autocomplete project files; select one to include its contents
 - `@relative`, `@/absolute`, `@~/home`, and `@../parent` paths are supported
-- Type `#` to autocomplete GitHub **issues, pull requests, and discussions**
+- Type `#` to autocomplete GitHub **issues and pull requests**; discussions can also be referenced
 - Use `#123` when the number is unambiguous; the picker resolves repository context
 
 > References are targeted context: prefer them over asking the agent to scan an entire tree.
